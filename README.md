@@ -11,8 +11,10 @@ stdio transport, Claude Desktop only.
 - 4 MCP tools: `remember`, `recall`, `list_memories`, `health_check`
 - L4 Semantic memory only (types: `identity` / `preference` / `project` / `goal` / `decision`)
 - JSONL append-only logging (`logs/v0.1.jsonl`)
-- Scripted smoke tests T1-T6 (all green)
-- Manual verification scenarios M1-M7 in Claude Desktop (see below)
+- Scripted smoke tests T1-T6 (`tests/smoke.py`) — deterministic tool calls
+- LLM-in-the-loop agent eval M1-M7 (`tests/agent_eval.py`) — verifies routing
+  decisions by running Claude Sonnet 4.5 against the real MCP tools via
+  OpenRouter
 
 ## What's NOT in v0.1
 
@@ -48,6 +50,16 @@ uv run python tests/smoke.py
 
 Expected: `✓✓✓ All smoke tests passed ✓✓✓` (T1-T6).
 
+For the LLM-in-the-loop eval (spawns Claude via OpenRouter, ~$0.02/run):
+
+```bash
+uv run python tests/agent_eval.py
+```
+
+Expected: `✓✓✓ All M-scenarios passed ✓✓✓` (M1-M7). This test clears the
+`facts` table on each run; use `BRAINAI_EVAL_MODEL` to override the model
+(default `anthropic/claude-sonnet-4.5`).
+
 If `docker compose up` fails on port 5433 being taken, check `docker ps`
 and adjust the `docker-compose.yml` port mapping + `DATABASE_URL` in `.env`.
 
@@ -56,9 +68,12 @@ and adjust the `docker-compose.yml` port mapping + `DATABASE_URL` in `.env`.
 All config is read once at import time from env vars (loaded via `python-dotenv`
 from `.env` if present). See `.env.example` for the full list. Notable:
 
-- `BRAINAI_SIMILARITY_THRESHOLD=0.35` — cosine-similarity floor below which
+- `BRAINAI_SIMILARITY_THRESHOLD=0.25` — cosine-similarity floor below which
   recall returns an empty result. Empirically tuned for `text-embedding-3-small`
-  on short fact-like text; raise if you see noise, lower if relevant facts are missed.
+  on short fact-like text against LLM-generated queries (which tend to be more
+  keyword-ish than the stored phrase form). Raise if you see noise, lower
+  further if relevant facts are missed. See `tests/agent_eval.py` for the
+  LLM-in-the-loop regression suite that locks this value in.
 - `BRAINAI_EMBEDDING_MODEL=openai/text-embedding-3-small` — used for both store
   and query; changing it requires migrating the vector column dimension.
 - `BRAINAI_USER_ID=local` — v0.1 is single-user; multi-tenancy is a v0.2+ topic.
@@ -107,10 +122,11 @@ After editing, fully quit Claude Desktop (⌘Q) and relaunch. Then go to
 Settings → Developer → MCP Servers; `brainai` should appear with status
 "connected" and four tools listed.
 
-### Manual scenarios (M1-M7)
+### Manual scenarios (M1-M7 in Claude Desktop)
 
-These are qualitative checks — they validate that Claude routes requests to
-the right tool based on the tool docstrings. Run each in a fresh chat:
+`tests/agent_eval.py` already automates these via OpenRouter; the manual
+pass below is for validating Claude Desktop specifically (slightly different
+model, real UI). Run each in a fresh chat:
 
 | # | Prompt | Expected |
 |---|--------|----------|

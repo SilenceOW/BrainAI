@@ -100,6 +100,32 @@ async def recall(
       - Current conversation already contains the answer
       - Question is trivial and adding memory would be noise
 
+    QUERY FORMAT — critical for retrieval quality:
+      Stored facts use a normalized third-person phrase form, e.g.
+      "works at Alles", "prefers TypeScript over JavaScript", "lives in Moscow".
+      Your query must be a SHORT natural-language phrase that semantically
+      resembles how the fact was stored. Embedding similarity is measured on
+      whole-phrase meaning, NOT keyword overlap.
+
+      Good queries (single focused phrases):
+        query="works at"              → employment / workplace facts
+        query="TypeScript preference" → language preferences
+        query="current project"       → active project facts
+        query="where I live"          → location facts
+
+      Bad queries (DO NOT do this):
+        query="work job career occupation employment"   (keyword soup — low similarity)
+        query="please tell me everything about my job"  (verbose; dilutes signal)
+        query="user"                                    (too generic)
+
+      CRITICAL WORKED EXAMPLE:
+        User asks: "what do I do for work?"
+        Good query="works at"          (matches storage form "works at <X>")
+        Bad  query="work job occupation" (3 keywords, low embedding similarity)
+
+      If the first query returns "No relevant memories found", rephrase closer
+      to a statement form before concluding no data exists.
+
     Returns top-k facts ordered by semantic similarity, with confidence scores.
     If no facts found or similarity too low, returns an empty-result message.
     """
