@@ -1,0 +1,74 @@
+"""Smoke tests for brainai-mcp. Run: uv run python tests/smoke.py"""
+
+import asyncio
+import os
+import sys
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _server_params() -> StdioServerParameters:
+    env = {**os.environ}
+    # Ensure the src/ layout is on PYTHONPATH for the subprocess.
+    # uv creates editable .pth files that macOS marks UF_HIDDEN, causing
+    # Python's site module to skip them. Explicit PYTHONPATH works around this.
+    src_path = str(REPO_ROOT / "src")
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{src_path}:{existing}" if existing else src_path
+    return StdioServerParameters(
+        command="uv",
+        args=[
+            "run",
+            "--directory",
+            str(REPO_ROOT),
+            "python",
+            "-m",
+            "brainai_mcp",
+        ],
+        env=env,
+    )
+
+
+async def _call(session: ClientSession, tool: str, **args) -> str:
+    result = await session.call_tool(tool, arguments=args)
+    return result.content[0].text
+
+
+def _assert(condition: bool, msg: str) -> None:
+    if not condition:
+        print(f"❌ FAIL: {msg}")
+        sys.exit(1)
+    print(f"✓ {msg}")
+
+
+async def test_t6_health_check(session: ClientSession) -> None:
+    print("\n--- T6: health_check ---")
+    result = await _call(session, "health_check")
+    print(result)
+    _assert("Overall: HEALTHY" in result, "T6: health_check returns HEALTHY")
+
+
+async def main() -> None:
+    print(f"Launching server from: {REPO_ROOT}")
+    async with stdio_client(_server_params()) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            print(f"Registered tools: {[t.name for t in tools.tools]}")
+            _assert(
+                "health_check" in [t.name for t in tools.tools],
+                "server registers health_check tool",
+            )
+
+            await test_t6_health_check(session)
+
+    print("\n✓✓✓ All smoke tests passed ✓✓✓")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
