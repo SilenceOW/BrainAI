@@ -53,6 +53,21 @@ async def test_t6_health_check(session: ClientSession) -> None:
     _assert("Overall: HEALTHY" in result, "T6: health_check returns HEALTHY")
 
 
+async def test_t1_remember(session: ClientSession) -> None:
+    print("\n--- T1: remember ---")
+    result = await _call(
+        session,
+        "remember",
+        content="works at Alles",
+        type="identity",
+        confidence=0.95,
+    )
+    print(result)
+    _assert(result.startswith("Stored fact "), "T1: remember returns Stored fact")
+    _assert("type=identity" in result, "T1: result mentions type")
+    _assert("confidence=0.95" in result, "T1: result mentions confidence")
+
+
 async def main() -> None:
     print(f"Launching server from: {REPO_ROOT}")
     async with stdio_client(_server_params()) as (read, write):
@@ -60,11 +75,14 @@ async def main() -> None:
             await session.initialize()
             tools = await session.list_tools()
             print(f"Registered tools: {[t.name for t in tools.tools]}")
+            expected = {"health_check", "remember"}
+            actual = {t.name for t in tools.tools}
             _assert(
-                "health_check" in [t.name for t in tools.tools],
-                "server registers health_check tool",
+                expected.issubset(actual),
+                f"server registers {expected} tools (got {actual})",
             )
 
+            await test_t1_remember(session)
             await test_t6_health_check(session)
 
     print("\n✓✓✓ All smoke tests passed ✓✓✓")

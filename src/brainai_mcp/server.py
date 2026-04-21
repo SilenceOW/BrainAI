@@ -48,6 +48,40 @@ async def health_check() -> str:
     return result
 
 
+@mcp.tool()
+async def remember(
+    content: str,
+    type: str,
+    confidence: float = 0.9,
+) -> str:
+    """Store a persistent fact about the user to long-term memory.
+
+    CALL THIS TOOL WHEN the user states something that should persist across
+    future conversations:
+      - Stable fact about self (name, role, location, tools) → type="identity"
+      - Preference (code style, format, tone) → type="preference"
+      - Ongoing project they're working on → type="project"
+      - Goal or plan → type="goal"
+      - Clear decision they've made → type="decision"
+      - Explicit "remember that X" / "save this" → best-fit type
+
+    DO NOT call when:
+      - User is asking a question (use `recall` instead)
+      - Statement is transient / only relevant to current conversation
+      - Statement is hedged ("I think...", "maybe...") — low confidence
+
+    Confidence guidance:
+      - 0.9+ for direct user statements ("I work at X")
+      - 0.6-0.8 for inferred facts ("user seems to prefer Y")
+      - Default 0.9 if unsure
+
+    Returns fact_id and confirmation text.
+    """
+    from brainai_mcp.tools.remember import run_remember
+
+    return await run_remember(content, type, confidence)
+
+
 # Additional tools registered in later phases.
 
 
