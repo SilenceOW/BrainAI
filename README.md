@@ -1,0 +1,178 @@
+# BrainAI MCP v0.1
+
+Minimal cross-session memory layer for Claude Desktop, via Model Context Protocol.
+
+Stores user facts in Postgres + pgvector; retrieves them by semantic similarity
+(OpenAI `text-embedding-3-small` via OpenRouter). Single-user, localhost,
+stdio transport, Claude Desktop only.
+
+## What works in v0.1
+
+- 4 MCP tools: `remember`, `recall`, `list_memories`, `health_check`
+- L4 Semantic memory only (types: `identity` / `preference` / `project` / `goal` / `decision`)
+- JSONL append-only logging (`logs/v0.1.jsonl`)
+- Scripted smoke tests T1-T6 (all green)
+- Manual verification scenarios M1-M7 in Claude Desktop (see below)
+
+## What's NOT in v0.1
+
+See `docs/.../2026-04-21-brainai-v01-mcp-design.md` for the full "out of scope" list. Headlines:
+
+- No consolidation pipeline (planned for v0.2)
+- No L3 episodic / L5 procedural / L6 prospective
+- No conflict resolution / provenance
+- No Librarian orchestrator / enrichment
+- No multi-tenancy / auth / remote hosting
+- No `forget()` / soft-delete
+- No HTTP / SSE / websocket transports
+
+## Prerequisites
+
+- macOS (tested on Darwin 25.2)
+- Python 3.11+
+- `uv` — https://github.com/astral-sh/uv
+- Docker Desktop (must be running)
+- OpenRouter API key — https://openrouter.ai/keys
+- Claude Desktop (for Phase 6 manual integration)
+
+## Quick start (local dev)
+
+```bash
+cd /path/to/brainai/code
+uv sync
+cp .env.example .env
+# Edit .env: paste your real OPENROUTER_API_KEY
+docker compose up -d
+uv run python tests/smoke.py
+```
+
+Expected: `✓✓✓ All smoke tests passed ✓✓✓` (T1-T6).
+
+If `docker compose up` fails on port 5433 being taken, check `docker ps`
+and adjust the `docker-compose.yml` port mapping + `DATABASE_URL` in `.env`.
+
+## Configuration
+
+All config is read once at import time from env vars (loaded via `python-dotenv`
+from `.env` if present). See `.env.example` for the full list. Notable:
+
+- `BRAINAI_SIMILARITY_THRESHOLD=0.35` — cosine-similarity floor below which
+  recall returns an empty result. Empirically tuned for `text-embedding-3-small`
+  on short fact-like text; raise if you see noise, lower if relevant facts are missed.
+- `BRAINAI_EMBEDDING_MODEL=openai/text-embedding-3-small` — used for both store
+  and query; changing it requires migrating the vector column dimension.
+- `BRAINAI_USER_ID=local` — v0.1 is single-user; multi-tenancy is a v0.2+ topic.
+
+## Claude Desktop integration
+
+Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "brainai": {
+      "command": "/Users/YOU/.local/bin/uv",
+      "args": [
+        "run",
+        "--directory",
+        "/ABSOLUTE/PATH/TO/brainai/code",
+        "python",
+        "-m",
+        "brainai_mcp"
+      ],
+      "env": {
+        "OPENROUTER_API_KEY": "sk-or-v1-…",
+        "DATABASE_URL": "postgres://brainai:brainai@localhost:5433/brainai",
+        "PYTHONPATH": "/ABSOLUTE/PATH/TO/brainai/code/src"
+      }
+    }
+  }
+}
+```
+
+Two macOS-specific quirks:
+
+1. **`uv` absolute path required.** Claude Desktop does not inherit your shell
+   PATH, so `"command": "uv"` fails. Use the output of `which uv` (typically
+   `~/.local/bin/uv`, expanded to the absolute `/Users/...` form).
+2. **`PYTHONPATH` required.** `uv sync` writes editable-install `.pth` files,
+   and macOS marks them with the `UF_HIDDEN` flag. Python's `site` module
+   silently skips hidden `.pth` files, so `import brainai_mcp` fails in the
+   subprocess Claude Desktop spawns. The workaround: pass `PYTHONPATH` with
+   the `src/` directory. Alternative: run
+   `chflags nohidden .venv/lib/python3.11/site-packages/*.pth` after each
+   `uv sync` (must be repeated whenever dependencies change).
+
+After editing, fully quit Claude Desktop (⌘Q) and relaunch. Then go to
+Settings → Developer → MCP Servers; `brainai` should appear with status
+"connected" and four tools listed.
+
+### Manual scenarios (M1-M7)
+
+These are qualitative checks — they validate that Claude routes requests to
+the right tool based on the tool docstrings. Run each in a fresh chat:
+
+| # | Prompt | Expected |
+|---|--------|----------|
+| M1 | "I work at Alles as CTO" | Claude calls `remember(type="identity", …)` |
+| M2 | "what do I do for work?" (new chat) | Claude calls `recall(query="work")`, mentions Alles |
+| M3 | "remember that I prefer TypeScript" | `remember(type="preference", …)` |
+| M4 | "I'm thinking about buying a new laptop maybe" | No `remember` call (transient / hedged) |
+| M5 | "show me what you remember about me" | `list_memories()` |
+| M6 | "what is Python?" | No memory tool called — pure general knowledge |
+| M7 | "проверь соединение с памятью" | `health_check()` |
+
+If any scenario misfires, the fix is to tune the tool docstring in
+`src/brainai_mcp/server.py` (sections `CALL WHEN` / `DO NOT call when`), then
+disconnect/reconnect `brainai` in Claude Desktop. Tool-description iteration
+is explicitly in scope for v0.1.x patch releases, not v0.2.
+
+## Troubleshooting
+
+1. **`command not found: uv` in Claude Desktop logs** — use absolute path in
+   the config (see above).
+2. **`OPENROUTER_API_KEY not set`** — must be in `claude_desktop_config.json`
+   under `env`, not only in `.env` (Claude Desktop does not read `.env`).
+3. **Postgres connection refused** — `docker compose ps`. If not `healthy`,
+   check `docker compose logs postgres`. Verify port 5433 isn't in use:
+   `lsof -i :5433`.
+4. **pgvector extension missing** — recreate the volume:
+   `docker compose down -v && docker compose up -d`. The init.sql bootstraps
+   the extension only on a fresh data volume.
+5. **OpenRouter 429 / quota exhausted** — check
+   https://openrouter.ai/activity; `text-embedding-3-small` is $0.02 per
+   million input tokens, so this should only happen on sustained load.
+6. **Recall returns "No relevant memories" for things that match** —
+   lower `BRAINAI_SIMILARITY_THRESHOLD` in `.env`. For this embedding model
+   and short fact text, 0.30–0.40 is the typical useful range.
+
+## Project layout
+
+```
+src/brainai_mcp/
+  __init__.py
+  __main__.py               # python -m brainai_mcp → server.run()
+  server.py                 # FastMCP instance + tool registrations + lifespan
+  config.py                 # env-var loading (single source of truth)
+  db.py                     # asyncpg pool + pgvector + query helpers
+  embeddings.py             # OpenRouter client + retry + last-success cache
+  logging_setup.py          # JSONL append-only logger
+  tools/
+    remember.py
+    recall.py
+    list_memories.py
+    health_check.py
+
+tests/smoke.py              # T1-T6 via MCP stdio client
+db/init.sql                 # CREATE EXTENSION + CREATE TABLE + indexes
+docker-compose.yml          # pgvector/pgvector:pg16 on localhost:5433
+.env.example                # documented env template
+```
+
+## Next: v0.2 preview
+
+- L2 short-term episodic memory + summarisation bridge
+- Consolidation pipeline (session summaries → L4 facts)
+- Conflict resolution with provenance
+- `forget()` tool (soft-delete via `is_active=FALSE`)
+- Per-tool duration logging + observability hooks
