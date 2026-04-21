@@ -113,6 +113,19 @@ async def test_t4_recall_threshold(session: ClientSession) -> None:
     )
 
 
+async def test_t5_list_memories(session: ClientSession) -> None:
+    print("\n--- T5: list_memories returns all facts ---")
+    result = await _call(session, "list_memories", limit=50)
+    print(result)
+    # Prior tests (T1 + T3) have seeded at least Alles (identity) and TypeScript (preference)
+    _assert("Alles" in result, "T5: list_memories contains Alles (from T1)")
+    _assert(
+        "TypeScript" in result,
+        "T5: list_memories contains TypeScript (from T3)",
+    )
+    _assert("newest first" in result, "T5: list header present")
+
+
 async def main() -> None:
     print(f"Launching server from: {REPO_ROOT}")
     async with stdio_client(_server_params()) as (read, write):
@@ -120,7 +133,7 @@ async def main() -> None:
             await session.initialize()
             tools = await session.list_tools()
             print(f"Registered tools: {[t.name for t in tools.tools]}")
-            expected = {"health_check", "remember", "recall"}
+            expected = {"health_check", "remember", "recall", "list_memories"}
             actual = {t.name for t in tools.tools}
             _assert(
                 expected.issubset(actual),
@@ -131,6 +144,7 @@ async def main() -> None:
             await test_t2_recall_after_remember(session)
             await test_t3_recall_type_filter(session)
             await test_t4_recall_threshold(session)
+            await test_t5_list_memories(session)
             await test_t6_health_check(session)
 
     print("\n✓✓✓ All smoke tests passed ✓✓✓")

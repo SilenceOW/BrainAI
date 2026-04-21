@@ -108,7 +108,29 @@ async def recall(
     return await run_recall(query, type, k)
 
 
-# Additional tools registered in later phases.
+@mcp.tool()
+async def list_memories(
+    type: str | None = None,
+    limit: int = 50,
+) -> str:
+    """List stored memories for the current user. ADMIN/DEBUG tool.
+
+    CALL ONLY when user EXPLICITLY asks to see what's stored:
+      - "show me what you remember"
+      - "what do you know about me?"
+      - "list my memories"
+      - "покажи всё что помнишь"
+
+    DO NOT call:
+      - For normal conversation (use `recall` for targeted retrieval)
+      - Proactively to "give context"
+      - As a general summary tool
+
+    Returns chronological list (newest first), optionally filtered by type.
+    """
+    from brainai_mcp.tools.list_memories import run_list_memories
+
+    return await run_list_memories(type, limit)
 
 
 def run() -> None:
