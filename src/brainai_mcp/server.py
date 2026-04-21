@@ -82,6 +82,32 @@ async def remember(
     return await run_remember(content, type, confidence)
 
 
+@mcp.tool()
+async def recall(
+    query: str,
+    type: str | None = None,
+    k: int = 5,
+) -> str:
+    """Search the user's long-term memory for facts relevant to a query.
+
+    CALL THIS TOOL WHEN:
+      - User asks about themselves ("what do I...", "my X", "do you remember...")
+      - User asks about their preferences, projects, goals
+      - Past context about the user would meaningfully improve the answer
+
+    DO NOT call when:
+      - Question is general-knowledge (not about user specifically)
+      - Current conversation already contains the answer
+      - Question is trivial and adding memory would be noise
+
+    Returns top-k facts ordered by semantic similarity, with confidence scores.
+    If no facts found or similarity too low, returns an empty-result message.
+    """
+    from brainai_mcp.tools.recall import run_recall
+
+    return await run_recall(query, type, k)
+
+
 # Additional tools registered in later phases.
 
 

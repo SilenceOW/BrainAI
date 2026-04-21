@@ -68,6 +68,51 @@ async def test_t1_remember(session: ClientSession) -> None:
     _assert("confidence=0.95" in result, "T1: result mentions confidence")
 
 
+async def test_t2_recall_after_remember(session: ClientSession) -> None:
+    print("\n--- T2: recall after remember ---")
+    result = await _call(session, "recall", query="where do I work")
+    print(result)
+    _assert("Alles" in result, "T2: recall finds 'Alles' fact")
+
+
+async def test_t3_recall_type_filter(session: ClientSession) -> None:
+    print("\n--- T3: recall with type filter ---")
+    # Seed a preference-type fact first
+    await _call(
+        session,
+        "remember",
+        content="prefers TypeScript over JavaScript",
+        type="preference",
+        confidence=0.9,
+    )
+    # Recall with type=identity should surface Alles, NOT TypeScript
+    result = await _call(
+        session,
+        "recall",
+        query="tell me about the user",
+        type="identity",
+    )
+    print(result)
+    _assert(
+        "TypeScript" not in result,
+        "T3: type=identity filter excludes preference facts",
+    )
+
+
+async def test_t4_recall_threshold(session: ClientSession) -> None:
+    print("\n--- T4: recall threshold cuts unrelated ---")
+    result = await _call(
+        session,
+        "recall",
+        query="recipe for pizza dough with yeast and flour",
+    )
+    print(result)
+    _assert(
+        "No relevant memories found" in result,
+        "T4: completely unrelated query returns empty-result message",
+    )
+
+
 async def main() -> None:
     print(f"Launching server from: {REPO_ROOT}")
     async with stdio_client(_server_params()) as (read, write):
@@ -75,7 +120,7 @@ async def main() -> None:
             await session.initialize()
             tools = await session.list_tools()
             print(f"Registered tools: {[t.name for t in tools.tools]}")
-            expected = {"health_check", "remember"}
+            expected = {"health_check", "remember", "recall"}
             actual = {t.name for t in tools.tools}
             _assert(
                 expected.issubset(actual),
@@ -83,6 +128,9 @@ async def main() -> None:
             )
 
             await test_t1_remember(session)
+            await test_t2_recall_after_remember(session)
+            await test_t3_recall_type_filter(session)
+            await test_t4_recall_threshold(session)
             await test_t6_health_check(session)
 
     print("\n✓✓✓ All smoke tests passed ✓✓✓")
