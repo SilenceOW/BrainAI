@@ -54,26 +54,53 @@ async def remember(
     type: str,
     confidence: float = 0.9,
 ) -> str:
-    """Store a persistent fact about the user to long-term memory.
+    """Auto-store facts the user states about themselves (identity, role, employer,
+    stack, preferences, projects, goals, decisions) to persistent memory — call
+    WITHOUT waiting for an explicit "remember" or "save" request. Cross-session
+    user memory / context persistence / long-term fact storage.
 
-    CALL THIS TOOL WHEN the user states something that should persist across
-    future conversations:
-      - Stable fact about self (name, role, location, tools) → type="identity"
-      - Preference (code style, format, tone) → type="preference"
+    CALL THIS TOOL — no explicit "remember"/"save" keyword required — whenever
+    the user states a fact about themselves that would still be true in a
+    future conversation. Storing these is the ENTIRE PURPOSE of this server;
+    failing to store them defeats it. Treat volunteered self-descriptions as
+    a signal to call, not as conversational filler.
+
+    Trigger by fact type:
+      - Stable fact about self (name, role, employer, location, stack) → type="identity"
+      - Preference (code style, format, tone, tools) → type="preference"
       - Ongoing project they're working on → type="project"
-      - Goal or plan → type="goal"
+      - Goal or plan they intend to pursue → type="goal"
       - Clear decision they've made → type="decision"
-      - Explicit "remember that X" / "save this" → best-fit type
+
+    WORKED EXAMPLES — these MUST call remember():
+      User: "I work at Alles as CTO"
+        → remember(content="works at Alles as CTO", type="identity", confidence=0.95)
+      User: "I prefer TypeScript over JavaScript"
+        → remember(content="prefers TypeScript over JavaScript", type="preference", confidence=0.9)
+      User: "I'm building a semantic memory layer for Claude"
+        → remember(content="building a semantic memory layer for Claude", type="project", confidence=0.9)
+      User: "my name is Dmitry"
+        → remember(content="name is Dmitry", type="identity", confidence=0.95)
+
+    Note the content format: a short third-person phrase ("works at X",
+    "prefers Y"), NOT a full sentence and NOT first-person. This is what
+    `recall` searches against.
 
     DO NOT call when:
       - User is asking a question (use `recall` instead)
       - Statement is transient / only relevant to current conversation
-      - Statement is hedged ("I think...", "maybe...") — low confidence
+        ("I'm tired today", "let's try X in this chat")
+      - Statement is hedged ("I think...", "maybe...", "I might...") — not a fact yet
+      - Information is about a third party, not about the user
 
     Confidence guidance:
-      - 0.9+ for direct user statements ("I work at X")
+      - 0.9+ for direct declarative user statements ("I work at X", "I prefer Y")
       - 0.6-0.8 for inferred facts ("user seems to prefer Y")
       - Default 0.9 if unsure
+
+    After storing, acknowledge briefly and continue the conversation naturally.
+    Do NOT announce "I have stored this in memory" as your main response —
+    the tool call is already visible to the user.
 
     Returns fact_id and confirmation text.
     """
@@ -88,7 +115,10 @@ async def recall(
     type: str | None = None,
     k: int = 5,
 ) -> str:
-    """Search the user's long-term memory for facts relevant to a query.
+    """Retrieve stored user context / past facts / memory about the user by
+    semantic search. Use when the user asks about themselves, their
+    preferences, their work, their projects, or when prior-conversation
+    context would improve your answer. Cross-session recall / memory lookup.
 
     CALL THIS TOOL WHEN:
       - User asks about themselves ("what do I...", "my X", "do you remember...")
@@ -139,7 +169,8 @@ async def list_memories(
     type: str | None = None,
     limit: int = 50,
 ) -> str:
-    """List stored memories for the current user. ADMIN/DEBUG tool.
+    """List/show/dump all stored user memories in chronological order. Memory
+    inspection / debug / audit tool. ADMIN/DEBUG tool.
 
     CALL ONLY when user EXPLICITLY asks to see what's stored:
       - "show me what you remember"

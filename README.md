@@ -122,6 +122,34 @@ After editing, fully quit Claude Desktop (⌘Q) and relaunch. Then go to
 Settings → Developer → MCP Servers; `brainai` should appear with status
 "connected" and four tools listed.
 
+### Claude Desktop UX caveats (read before first run)
+
+Two independent Claude Desktop behaviours can make BrainAI look broken even
+when the server itself is healthy. Both are outside the server's control.
+
+1. **Deferred tool loading / tool_search.** With multiple MCP servers or
+   connectors active, Claude Desktop may hide individual tool definitions
+   behind a `tool_search` tool and only surface them on explicit keyword
+   match (Anthropic shipped this January 2026). Symptom: you say "I work at
+   X" in a fresh chat and no `remember` call happens. Diagnosis: click the
+   🔨 hammer icon at the bottom of the chat — if `brainai__*` tools are
+   absent from the list, they are deferred. Mitigations, in order:
+   - Disable unused connectors/MCP servers to keep BrainAI in the eager set.
+   - The tool docstrings are already keyword-heavy (`memory`, `remember`,
+     `recall`, `cross-session`) so `tool_search` surfaces them on obvious
+     queries. Don't soften the first line of any tool description — it is
+     the only thing visible in the deferred catalog.
+2. **Claude Desktop native memory** competes with BrainAI. Symptom: Claude
+   references facts it "already knows" without calling `recall`, or refuses
+   to store new ones because the native system already has them. Fix:
+   Settings → Profile / Personalization → disable the native memory toggle
+   (exact wording depends on Claude Desktop version). Optionally clear
+   existing native-memory entries before an M1–M7 test run.
+
+If `remember` never fires on a clean "I work at X" in a fresh chat even
+after both mitigations above, the fallback lever is a client-side
+classifier shim — out of scope for v0.1.
+
 ### Manual scenarios (M1-M7 in Claude Desktop)
 
 `tests/agent_eval.py` already automates these via OpenRouter; the manual
