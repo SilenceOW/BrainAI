@@ -3,6 +3,7 @@ Owns reinforcement detection (B1 hybrid: embedding gate + Haiku judge),
 decay (Ebbinghaus), expiry, and CRUD."""
 
 import json
+import re
 from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
@@ -37,7 +38,6 @@ class L2ShortTermBuffer:
 
     async def insert(self, candidate: L2Candidate, tenant_id: str,
                      user_id: str, chat_id: str) -> UUID:
-        # Capacity check
         count = await self.db.fetchrow(
             "SELECT COUNT(*) AS c FROM l2_buffer "
             "WHERE tenant_id = $1 AND user_id = $2 AND status = 'pending'",
@@ -49,25 +49,23 @@ class L2ShortTermBuffer:
             )
 
         emb = await self.openrouter.embed(candidate.content)
-        expires_at = datetime.utcnow() + timedelta(hours=self.ttl_hours)
-        emb_str = "[" + ",".join(str(x) for x in emb) + "]"
 
-        row = await self.db.fetchrow(
-            """
-            INSERT INTO l2_buffer
-                (tenant_id, user_id, chat_id, candidate_type, content,
-                 embedding, metadata, emotional_weight, initial_confidence,
-                 current_confidence, reinforcement_count, is_correction,
-                 expires_at, status)
-            VALUES ($1, $2, $3, $4, $5, $6::vector, $7::jsonb, $8, $9, $10, 0, $11, $12, 'pending')
-            RETURNING id
-            """,
-            tenant_id, user_id, chat_id, candidate.candidate_type.value,
-            candidate.content, emb_str, json.dumps(candidate.metadata),
-            candidate.emotional_weight, candidate.initial_confidence,
-            candidate.initial_confidence, candidate.is_correction, expires_at,
-        )
-        return row["id"]
+        # B1 hybrid reinforcement detection
+        match = await self._find_similar(emb, tenant_id, user_id, k=3)
+        if match:
+            top_id, top_content, top_sim = match[0]
+            if top_sim >= REINFORCE_HIGH:
+                await self.reinforce(top_id)
+                return top_id
+            if REINFORCE_LOW <= top_sim < REINFORCE_HIGH:
+                # Ambiguous zone — Haiku judge
+                action = await self._judge_ambiguous(candidate.content, top_content)
+                if action == "reinforce":
+                    await self.reinforce(top_id)
+                    return top_id
+                # else fall through to INSERT (new or contradict treated as new for now)
+
+        return await self._insert_new(candidate, tenant_id, user_id, chat_id, emb)
 
     async def get_pending(self, tenant_id: str, user_id: str,
                           limit: int = 1000) -> list[L2Item]:
@@ -85,6 +83,84 @@ class L2ShortTermBuffer:
             tenant_id, user_id, limit,
         )
         return [self._row_to_item(r) for r in rows]
+
+    async def reinforce(self, l2_id: UUID, delta: float = REINFORCE_DELTA) -> None:
+        await self.db.execute(
+            """
+            UPDATE l2_buffer
+            SET reinforcement_count = reinforcement_count + 1,
+                current_confidence = LEAST(1.0, current_confidence + $2),
+                last_reinforced_at = NOW(),
+                expires_at = NOW() + ($3 * INTERVAL '1 hour')
+            WHERE id = $1
+            """,
+            l2_id, delta, self.ttl_hours,
+        )
+
+    async def _find_similar(self, embedding: list[float], tenant_id: str,
+                            user_id: str, k: int = 3
+                            ) -> list[tuple[UUID, str, float]]:
+        """Returns [(id, content, similarity)] for top-k pending L2 items."""
+        emb_str = "[" + ",".join(str(x) for x in embedding) + "]"
+        rows = await self.db.fetch(
+            """
+            SELECT id, content,
+                   1 - (embedding <=> $1::vector) AS similarity
+            FROM l2_buffer
+            WHERE tenant_id = $2 AND user_id = $3 AND status = 'pending'
+            ORDER BY embedding <=> $1::vector
+            LIMIT $4
+            """,
+            emb_str, tenant_id, user_id, k,
+        )
+        return [(r["id"], r["content"], float(r["similarity"])) for r in rows]
+
+    async def _insert_new(self, candidate, tenant_id, user_id, chat_id, emb) -> UUID:
+        expires_at = datetime.utcnow() + timedelta(hours=self.ttl_hours)
+        emb_str = "[" + ",".join(str(x) for x in emb) + "]"
+        row = await self.db.fetchrow(
+            """
+            INSERT INTO l2_buffer
+                (tenant_id, user_id, chat_id, candidate_type, content,
+                 embedding, metadata, emotional_weight, initial_confidence,
+                 current_confidence, reinforcement_count, is_correction,
+                 expires_at, status)
+            VALUES ($1, $2, $3, $4, $5, $6::vector, $7::jsonb, $8, $9, $10, 0, $11, $12, 'pending')
+            RETURNING id
+            """,
+            tenant_id, user_id, chat_id, candidate.candidate_type.value,
+            candidate.content, emb_str, json.dumps(candidate.metadata),
+            candidate.emotional_weight, candidate.initial_confidence,
+            candidate.initial_confidence, candidate.is_correction, expires_at,
+        )
+        return row["id"]
+
+    async def _judge_ambiguous(self, new_content: str, existing_content: str
+                                ) -> Literal["reinforce", "new", "contradict"]:
+        prompt = f"""Two statements about the same user:
+
+Existing: {existing_content}
+New:      {new_content}
+
+Decide ONE: reinforce (same fact, possibly rephrased), new (different fact), contradict (opposes).
+
+Output ONLY JSON: {{"action": "reinforce|new|contradict"}}"""
+        text, _ = await self.openrouter.chat_completion(
+            model="anthropic/claude-haiku-4.5",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=50,
+        )
+        m = re.search(r"\{.*?\}", text, re.DOTALL)
+        if not m:
+            return "new"
+        try:
+            data = json.loads(m.group(0))
+            action = data.get("action", "new")
+            if action in ("reinforce", "new", "contradict"):
+                return action  # type: ignore[return-value]
+        except Exception:
+            pass
+        return "new"
 
     def _row_to_item(self, r) -> L2Item:
         emb = r["embedding"]
