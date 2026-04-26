@@ -1,0 +1,66 @@
+{
+  "n_combined": 65,
+  "n_adversarial": 40,
+  "n_borderline": 25,
+  "rule_only_baseline": {
+    "n": 65,
+    "tp": 32,
+    "fp": 18,
+    "fn": 0,
+    "tn": 15,
+    "skip_precision": 0.64,
+    "skip_recall": 1.0,
+    "skip_f1": 0.7804878048780487,
+    "false_positives": [],
+    "false_negatives": []
+  },
+  "b3_h1_verify_gate": {
+    "n": 65,
+    "tp": 31,
+    "fp": 0,
+    "fn": 1,
+    "tn": 33,
+    "skip_precision": 1.0,
+    "skip_recall": 0.96875,
+    "skip_f1": 0.9841269841269841,
+    "false_positives": [],
+    "false_negatives": [
+      {
+        "case_id": "a001",
+        "gold_action": "SKIP",
+        "rule_reason": "rule_v2:soft_hedge+avg_conf=0.43<0.55",
+        "verify_decision": "CONTENT",
+        "predicted_action": "ADD"
+      }
+    ]
+  },
+  "cost_overhead": {
+    "n": 65,
+    "n_verify_triggered": 46,
+    "verify_trigger_rate": 0.7076923076923077,
+    "mean_verify_cost_per_call": 0.00029015652173913043,
+    "effective_verify_overhead_per_cluster": 0.00020534153846153848,
+    "mean_rescue_cost_per_call": 0.002427842105263158,
+    "total_cost_usd": 0.08265379999999999,
+    "mean_total_cost_per_cluster": 0.001271596923076923,
+    "verify_latency_p95_ms": 1466.6701250243932
+  },
+  "decision_pattern_counts": {
+    "rule=SKIP|verify=CONTENT|gold=SKIP|predicted=ADD": 1,
+    "rule=SKIP|verify=SKIP|gold=SKIP|predicted=SKIP": 27,
+    "rule=SKIP|verify=NA|gold=SKIP|predicted=SKIP": 4,
+    "rule=NOT_SKIP|verify=NA|gold=CONTENT|predicted=ADD": 10,
+    "rule=NOT_SKIP|verify=NA|gold=CONTENT|predicted=UPDATE": 4,
+    "rule=NOT_SKIP|verify=NA|gold=CONTENT|predicted=REINFORCE": 1,
+    "rule=SKIP|verify=CONTENT|gold=CONTENT|predicted=UPDATE": 5,
+    "rule=SKIP|verify=CONTENT|gold=CONTENT|predicted=ADD": 12,
+    "rule=SKIP|verify=CONTENT|gold=CONTENT|predicted=DELETE": 1
+  },
+  "decision": {
+    "precision_ok": true,
+    "recall_ok": true,
+    "cost_ok": true,
+    "verdict": "ADOPT"
+  },
+  "elapsed_seconds": 24.582875967025757
+}
