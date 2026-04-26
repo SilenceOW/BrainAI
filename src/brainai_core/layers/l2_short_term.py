@@ -97,6 +97,105 @@ class L2ShortTermBuffer:
             l2_id, delta, self.ttl_hours,
         )
 
+    async def get_recent_for_retrieval(self, tenant_id: str, user_id: str,
+                                       hours: int = 6) -> list[L2Item]:
+        rows = await self.db.fetch(
+            """
+            SELECT id, tenant_id, user_id, chat_id, candidate_type, content,
+                   embedding, metadata, emotional_weight, initial_confidence,
+                   current_confidence, reinforcement_count, is_correction,
+                   created_at, last_reinforced_at, expires_at, status
+            FROM l2_buffer
+            WHERE tenant_id = $1 AND user_id = $2 AND status = 'pending'
+              AND last_reinforced_at IS NOT NULL
+              AND last_reinforced_at > NOW() - ($3 * INTERVAL '1 hour')
+              AND current_confidence > 0.6
+            ORDER BY last_reinforced_at DESC
+            """,
+            tenant_id, user_id, hours,
+        )
+        return [self._row_to_item(r) for r in rows]
+
+    async def mark_consolidated(self, ids: list[UUID]) -> None:
+        if not ids:
+            return
+        await self.db.execute(
+            "UPDATE l2_buffer SET status = 'consolidated' WHERE id = ANY($1::uuid[])",
+            ids,
+        )
+
+    async def mark_expired(self, ids: list[UUID]) -> None:
+        if not ids:
+            return
+        await self.db.execute(
+            "UPDATE l2_buffer SET status = 'expired' WHERE id = ANY($1::uuid[])",
+            ids,
+        )
+
+    async def mark_discarded(self, ids: list[UUID]) -> None:
+        if not ids:
+            return
+        await self.db.execute(
+            "UPDATE l2_buffer SET status = 'discarded' WHERE id = ANY($1::uuid[])",
+            ids,
+        )
+
+    async def apply_hourly_decay(self) -> int:
+        """Apply Ebbinghaus-style decay to all pending rows. Mark as discarded
+        if confidence falls below 0.2. Returns count of rows decayed."""
+        # First decay all pending rows
+        decay_result = await self.db.execute(
+            """
+            UPDATE l2_buffer
+            SET current_confidence =
+                current_confidence * POWER(
+                    $1::REAL,
+                    EXTRACT(EPOCH FROM (NOW() - COALESCE(last_reinforced_at, created_at))) / 3600
+                )
+            WHERE status = 'pending'
+            """,
+            self.decay_hourly,
+        )
+        # Then discard ones that fell below threshold
+        await self.db.execute(
+            """
+            UPDATE l2_buffer
+            SET status = 'discarded'
+            WHERE status = 'pending' AND current_confidence < 0.2
+            """,
+        )
+        try:
+            return int(decay_result.split()[-1])
+        except Exception:
+            return 0
+
+    async def expire_due(self) -> int:
+        """For pending rows past expires_at: rescue if confidence > 0.6 (extend),
+        otherwise mark expired. Returns count expired."""
+        # Step 1: rescue
+        await self.db.execute(
+            """
+            UPDATE l2_buffer
+            SET expires_at = NOW() + ($1 * INTERVAL '1 hour')
+            WHERE status = 'pending'
+              AND expires_at < NOW()
+              AND current_confidence > $2
+            """,
+            self.ttl_hours, RESCUE_CONFIDENCE,
+        )
+        # Step 2: expire the rest
+        result = await self.db.execute(
+            """
+            UPDATE l2_buffer
+            SET status = 'expired'
+            WHERE status = 'pending' AND expires_at < NOW()
+            """,
+        )
+        try:
+            return int(result.split()[-1])
+        except Exception:
+            return 0
+
     async def _find_similar(self, embedding: list[float], tenant_id: str,
                             user_id: str, k: int = 3
                             ) -> list[tuple[UUID, str, float]]:
