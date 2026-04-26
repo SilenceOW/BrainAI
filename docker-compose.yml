@@ -9,7 +9,9 @@ services:
       - "5433:5432"
     volumes:
       - brainai-pgdata:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./db/init_v02.sql:/docker-entrypoint-initdb.d/02_init_v02.sql:ro
+      - ./db/migrate_v01_to_v02.sql:/docker-entrypoint-initdb.d/03_migrate_v01_to_v02.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brainai -d brainai"]
       interval: 2s
