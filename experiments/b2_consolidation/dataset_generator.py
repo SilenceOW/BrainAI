@@ -58,6 +58,8 @@ OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 MODEL = "anthropic/claude-sonnet-4.5"
 DIR = Path(__file__).parent
 OUT = DIR / "dataset.jsonl"
+# OUT path can be overridden via --output (R3 held-out validation generates
+# a separate dataset_holdout.jsonl — same generator, different file + seed).
 
 ACTIONS = ["ADD", "REINFORCE", "UPDATE", "DELETE", "SKIP"]
 ACTION_RATIOS = {"ADD": 0.40, "REINFORCE": 0.15, "UPDATE": 0.15, "DELETE": 0.10, "SKIP": 0.20}
@@ -338,7 +340,14 @@ def main() -> None:
                    help="Random seed for slot allocation (default 2026)")
     p.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY,
                    help=f"Parallel API calls (default {DEFAULT_CONCURRENCY})")
+    p.add_argument("--output", type=str, default=None,
+                   help="Override output path (default dataset.jsonl). "
+                        "Used by R3.H4 to write dataset_holdout.jsonl.")
     args = p.parse_args()
+
+    if args.output:
+        global OUT
+        OUT = Path(args.output)
 
     asyncio.run(run(args.target, args.seed, args.concurrency))
 

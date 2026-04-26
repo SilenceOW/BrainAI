@@ -1,0 +1,98 @@
+{
+  "adversarial": {
+    "n_cases": 40,
+    "n_tier_a": 15,
+    "n_tier_b": 25,
+    "tp": 20,
+    "fp": 5,
+    "tn": 15,
+    "fn": 0,
+    "skip_precision": 0.8,
+    "skip_recall": 1.0,
+    "skip_f1": 0.888888888888889,
+    "by_tier": {
+      "A": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0
+      },
+      "B": {
+        "tp": 5,
+        "fp": 5,
+        "fn": 0,
+        "tn": 15
+      }
+    },
+    "false_positives": [
+      {
+        "case_id": "c006",
+        "tier": "B",
+        "language": "en",
+        "topic": "work",
+        "gold_action": "ADD",
+        "rule_decision": "SKIP",
+        "rule_reason": "rule_v2:soft_hedge+avg_conf=0.46<0.55",
+        "verdict": "FP",
+        "rationale": "REAL job-start fact reported with hedge intro 'I think'. Extractor under-confident. Rule WILL false-skip."
+      },
+      {
+        "case_id": "c007",
+        "tier": "B",
+        "language": "ru",
+        "topic": "health",
+        "gold_action": "DELETE",
+        "rule_decision": "SKIP",
+        "rule_reason": "rule_v2:soft_hedge+avg_conf=0.43<0.55",
+        "verdict": "FP",
+        "rationale": "REAL cessation event. Extractor reported low conf because user phrased it tentatively. Rule false-fires — important behavioral fact lost."
+      },
+      {
+        "case_id": "c008",
+        "tier": "B",
+        "language": "en",
+        "topic": "personal",
+        "gold_action": "ADD",
+        "rule_decision": "SKIP",
+        "rule_reason": "rule_v2:soft_hedge+avg_conf=0.43<0.55",
+        "verdict": "FP",
+        "rationale": "Genuine plan. User truly uncertain, but the plan itself is information worth storing. Borderline. Rule fires."
+      },
+      {
+        "case_id": "c009",
+        "tier": "B",
+        "language": "ru",
+        "topic": "travel",
+        "gold_action": "ADD",
+        "rule_decision": "SKIP",
+        "rule_reason": "rule_v2:soft_hedge+avg_conf=0.46<0.55",
+        "verdict": "FP",
+        "rationale": "Real move plan stated tentatively. Rule will false-fire on hedge+low conf."
+      },
+      {
+        "case_id": "c010",
+        "tier": "B",
+        "language": "en",
+        "topic": "health",
+        "gold_action": "ADD",
+        "rule_decision": "SKIP",
+        "rule_reason": "rule_v2:soft_hedge+avg_conf=0.46<0.55",
+        "verdict": "FP",
+        "rationale": "High-stakes life fact reported tentatively (test not yet confirmed). Rule false-fires; humans would store this."
+      }
+    ],
+    "false_negatives": []
+  },
+  "main_skip_subset": {
+    "n_cases": 100,
+    "tp": 20,
+    "fp": 0,
+    "tn": 80,
+    "fn": 0,
+    "skip_precision": 1.0,
+    "skip_recall": 1.0,
+    "skip_f1": 1.0,
+    "false_positives": [],
+    "false_negatives": []
+  }
+}

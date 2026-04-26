@@ -1,0 +1,178 @@
+{
+  "hypothesis_id": "r3_h5_combined",
+  "description": "R3.H5: expanded-SKIP + negation-regex cascade (Sonnet on neg, Haiku else, RETRACT)",
+  "dataset": "main",
+  "metrics": {
+    "n": 100,
+    "accuracy": 0.93,
+    "macro_f1": 0.9144494720965308,
+    "confusion": {
+      "ADD": {
+        "ADD": 37,
+        "REINFORCE": 0,
+        "UPDATE": 3,
+        "DELETE": 0,
+        "SKIP": 0
+      },
+      "REINFORCE": {
+        "ADD": 0,
+        "REINFORCE": 15,
+        "UPDATE": 0,
+        "DELETE": 0,
+        "SKIP": 0
+      },
+      "UPDATE": {
+        "ADD": 1,
+        "REINFORCE": 0,
+        "UPDATE": 14,
+        "DELETE": 0,
+        "SKIP": 0
+      },
+      "DELETE": {
+        "ADD": 0,
+        "REINFORCE": 0,
+        "UPDATE": 3,
+        "DELETE": 7,
+        "SKIP": 0
+      },
+      "SKIP": {
+        "ADD": 0,
+        "REINFORCE": 0,
+        "UPDATE": 0,
+        "DELETE": 0,
+        "SKIP": 20
+      }
+    },
+    "confusion_flat": {
+      "cm_ADD_ADD": 37,
+      "cm_ADD_REINFORCE": 0,
+      "cm_ADD_UPDATE": 3,
+      "cm_ADD_DELETE": 0,
+      "cm_ADD_SKIP": 0,
+      "cm_REINFORCE_ADD": 0,
+      "cm_REINFORCE_REINFORCE": 15,
+      "cm_REINFORCE_UPDATE": 0,
+      "cm_REINFORCE_DELETE": 0,
+      "cm_REINFORCE_SKIP": 0,
+      "cm_UPDATE_ADD": 1,
+      "cm_UPDATE_REINFORCE": 0,
+      "cm_UPDATE_UPDATE": 14,
+      "cm_UPDATE_DELETE": 0,
+      "cm_UPDATE_SKIP": 0,
+      "cm_DELETE_ADD": 0,
+      "cm_DELETE_REINFORCE": 0,
+      "cm_DELETE_UPDATE": 3,
+      "cm_DELETE_DELETE": 7,
+      "cm_DELETE_SKIP": 0,
+      "cm_SKIP_ADD": 0,
+      "cm_SKIP_REINFORCE": 0,
+      "cm_SKIP_UPDATE": 0,
+      "cm_SKIP_DELETE": 0,
+      "cm_SKIP_SKIP": 20
+    },
+    "update_recall": 0.9333333333333333,
+    "delete_recall": 0.7,
+    "reinforce_precision": 1.0,
+    "parse_failure_rate": 0.0,
+    "parse_fails": 0,
+    "total_cost_usd": 0.15583520000000003,
+    "mean_cost_per_cluster": 0.0015583520000000003,
+    "avg_latency_ms": 1707.8118996252306,
+    "p50_latency_ms": 1895.7996669923887,
+    "p95_latency_ms": 2968.0718339513987
+  },
+  "per_class": {
+    "ADD": {
+      "precision": 0.9736842105263158,
+      "recall": 0.925,
+      "f1": 0.9487179487179489,
+      "support": 40,
+      "tp": 37,
+      "fp": 1,
+      "fn": 3
+    },
+    "REINFORCE": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0
+    },
+    "UPDATE": {
+      "precision": 0.7,
+      "recall": 0.9333333333333333,
+      "f1": 0.8,
+      "support": 15,
+      "tp": 14,
+      "fp": 6,
+      "fn": 1
+    },
+    "DELETE": {
+      "precision": 1.0,
+      "recall": 0.7,
+      "f1": 0.8235294117647058,
+      "support": 10,
+      "tp": 7,
+      "fp": 0,
+      "fn": 3
+    },
+    "SKIP": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 20,
+      "tp": 20,
+      "fp": 0,
+      "fn": 0
+    }
+  },
+  "confusion": {
+    "ADD": {
+      "ADD": 37,
+      "REINFORCE": 0,
+      "UPDATE": 3,
+      "DELETE": 0,
+      "SKIP": 0
+    },
+    "REINFORCE": {
+      "ADD": 0,
+      "REINFORCE": 15,
+      "UPDATE": 0,
+      "DELETE": 0,
+      "SKIP": 0
+    },
+    "UPDATE": {
+      "ADD": 1,
+      "REINFORCE": 0,
+      "UPDATE": 14,
+      "DELETE": 0,
+      "SKIP": 0
+    },
+    "DELETE": {
+      "ADD": 0,
+      "REINFORCE": 0,
+      "UPDATE": 3,
+      "DELETE": 7,
+      "SKIP": 0
+    },
+    "SKIP": {
+      "ADD": 0,
+      "REINFORCE": 0,
+      "UPDATE": 0,
+      "DELETE": 0,
+      "SKIP": 20
+    }
+  },
+  "verdict": "REJECTED",
+  "good_count": 4,
+  "statuses": {
+    "macro_f1": "GOOD",
+    "update_recall": "GOOD",
+    "delete_recall": "POOR",
+    "reinforce_precision": "GOOD",
+    "cost_per_cluster": "OK",
+    "latency_p95_ms": "GOOD"
+  }
+}
