@@ -213,10 +213,71 @@ docker-compose.yml          # pgvector/pgvector:pg16 on localhost:5433
 .env.example                # documented env template
 ```
 
-## Next: v0.2 preview
+## v0.2 — REST API for B2B integration
 
-- L2 short-term episodic memory + summarisation bridge
-- Consolidation pipeline (session summaries → L4 facts)
-- Conflict resolution with provenance
-- `forget()` tool (soft-delete via `is_active=FALSE`)
-- Per-tool duration logging + observability hooks
+After Phase 2, BrainAI exposes a multi-tenant REST API on `:8080`.
+
+### Quick start (docker-compose)
+
+```bash
+docker compose up -d   # starts postgres + redis + worker + api
+curl http://localhost:8080/v1/health
+```
+
+### Create a tenant (admin script — run on host with DB access)
+
+```bash
+uv run python -c "
+import asyncio, os, secrets
+from brainai_core.adapters.postgres import PostgresAdapter
+from brainai_api.auth import hash_api_key
+
+async def create():
+    pg = PostgresAdapter(os.environ['DATABASE_URL'])
+    await pg.connect()
+    key = 'brainai_' + secrets.token_urlsafe(24)
+    await pg.execute(
+        'INSERT INTO tenants (id, name, api_key_hash) VALUES (\$1, \$2, \$3)',
+        'my_first_tenant', 'My company', hash_api_key(key)
+    )
+    await pg.close()
+    print('API key (save this!):', key)
+
+asyncio.run(create())
+"
+```
+
+### Ingest a chat turn
+
+```bash
+curl -X POST http://localhost:8080/v1/messages \
+  -H "Authorization: Bearer brainai_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "user_42",
+    "user_message": "I work at Alles as CTO and prefer TypeScript",
+    "assistant_response": "Got it!"
+  }'
+# → 202 {"job_id": "...", "queued_at": "..."}
+```
+
+### Recall memories before generating an LLM response
+
+```bash
+curl -X POST http://localhost:8080/v1/recall \
+  -H "Authorization: Bearer brainai_..." \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "user_42", "query": "where do I work", "k": 5}'
+# → 200 {"memories": [...], "cost_usd": 0.0008, "latency_ms": 1234}
+```
+
+### Hourly decay (run as a cron job)
+
+```bash
+0 * * * *  cd /opt/brainai && uv run python scripts/decay_l2_cron.py
+```
+
+### Phase 2 limitations
+
+- Long-term consolidation (L2 → L3-L6) is Phase 3 — `/v1/consolidate` returns 501.
+- L5 skill mining and L6 trigger evaluation are Phase 4 stubs returning empty lists.
