@@ -1,4 +1,10 @@
 -- BrainAI v0.2 Phase 2: add multi-tenancy
+--
+-- Run AFTER init_v02.sql AND migrate_v01_to_v02.sql.
+-- Pre-existing rows (incl. v0.1-migrated) get tenant_id='default' via the column
+-- DEFAULT below — no explicit backfill UPDATE is needed.
+-- The 'default' tenant is seeded with a non-resolvable api_key_hash so no client
+-- can authenticate as it; it exists only as a back-compat anchor.
 
 CREATE TABLE IF NOT EXISTS tenants (
     id             TEXT PRIMARY KEY,
@@ -36,6 +42,13 @@ DROP INDEX IF EXISTS idx_l2_user_status;
 CREATE INDEX idx_l2_tenant_user_status ON l2_buffer(tenant_id, user_id, status);
 
 INSERT INTO tenants (id, name, api_key_hash)
-VALUES ('default', 'default tenant',
-        encode(digest('default-key-not-for-production', 'sha256'), 'hex'))
+VALUES ('default', 'default tenant', 'BACKFILL_ONLY:not-resolvable')
 ON CONFLICT (id) DO NOTHING;
+
+DO $$
+DECLARE
+    tenant_count INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO tenant_count FROM tenants;
+    RAISE NOTICE 'tenancy migration applied: % tenant(s) registered (default backfill anchor included)', tenant_count;
+END $$;
