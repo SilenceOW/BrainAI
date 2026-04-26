@@ -31,6 +31,53 @@ services:
       timeout: 5s
       retries: 10
 
+  worker:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        WORKDIR /app
+        RUN pip install --no-cache-dir uv
+        COPY pyproject.toml uv.lock ./
+        RUN uv sync --frozen --no-dev
+        COPY src ./src
+        COPY scripts ./scripts
+        ENV PYTHONPATH=/app/src
+        CMD ["uv", "run", "python", "-m", "brainai_api.worker"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://brainai:brainai@postgres:5432/brainai}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        WORKDIR /app
+        RUN pip install --no-cache-dir uv
+        COPY pyproject.toml uv.lock ./
+        RUN uv sync --frozen --no-dev
+        COPY src ./src
+        ENV PYTHONPATH=/app/src
+        CMD ["uv", "run", "uvicorn", "brainai_api.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://brainai:brainai@postgres:5432/brainai}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   brainai-pgdata:
   brainai-redis:
