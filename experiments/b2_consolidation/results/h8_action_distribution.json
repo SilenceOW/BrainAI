@@ -1,0 +1,65 @@
+{
+  "total_cases": 100,
+  "by_action": {
+    "ADD": 40,
+    "SKIP": 20,
+    "DELETE": 10,
+    "REINFORCE": 15,
+    "UPDATE": 15
+  },
+  "by_action_ratio": {
+    "ADD": 0.4,
+    "SKIP": 0.2,
+    "DELETE": 0.1,
+    "REINFORCE": 0.15,
+    "UPDATE": 0.15
+  },
+  "target_action_ratio": {
+    "ADD": 0.4,
+    "REINFORCE": 0.15,
+    "UPDATE": 0.15,
+    "DELETE": 0.1,
+    "SKIP": 0.2
+  },
+  "drift": {
+    "ADD": 0.0,
+    "REINFORCE": 0.0,
+    "UPDATE": 0.0,
+    "DELETE": 0.0,
+    "SKIP": 0.0
+  },
+  "by_difficulty": {
+    "easy": 40,
+    "medium": 40,
+    "adversarial": 20
+  },
+  "by_language": {
+    "en": 30,
+    "ru": 70
+  },
+  "by_topic": {
+    "projects": 9,
+    "work": 19,
+    "education": 16,
+    "health": 13,
+    "location": 15,
+    "relationships": 12,
+    "preferences": 16
+  },
+  "by_gold_memory_type": {
+    "episodic": 59,
+    "semantic": 36,
+    "procedural": 4,
+    "prospective": 1
+  },
+  "cluster_size_histogram": {
+    "3": 84,
+    "2": 16
+  },
+  "existing_facts_size_stats": {
+    "min": 8,
+    "max": 10,
+    "mean": 9.05,
+    "median": 9
+  }
+}

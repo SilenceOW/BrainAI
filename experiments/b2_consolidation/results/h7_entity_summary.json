@@ -1,0 +1,22 @@
+{
+  "haiku": {
+    "n_cases": 50,
+    "canonical_accuracy": 0.94,
+    "variants_f1_mean": 0.5343852813852814,
+    "entity_f1": 0.6813987779777617,
+    "parse_failure_rate": 0.0,
+    "total_cost_usd": 0.018391999999999995,
+    "mean_cost_per_call": 0.0003678399999999999,
+    "avg_latency_ms": 1280.4544108454138
+  },
+  "deepseek": {
+    "n_cases": 50,
+    "canonical_accuracy": 0.94,
+    "variants_f1_mean": 0.348984126984127,
+    "entity_f1": 0.5089978573011847,
+    "parse_failure_rate": 0.0,
+    "total_cost_usd": 0.003687420000000001,
+    "mean_cost_per_call": 7.374840000000003e-05,
+    "avg_latency_ms": 2017.2594842570834
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "hypothesis_id": "h2_deepseek",
+  "description": "DeepSeek V3.2 + 5-action prompt (15x cheaper)",
+  "metrics": {
+    "n": 100,
+    "accuracy": 0.8,
+    "macro_f1": 0.6731637717121588,
+    "confusion": {
+      "ADD": {
+        "ADD": 35,
+        "REINFORCE": 1,
+        "UPDATE": 3,
+        "DELETE": 0,
+        "SKIP": 1
+      },
+      "REINFORCE": {
+        "ADD": 0,
+        "REINFORCE": 15,
+        "UPDATE": 0,
+        "DELETE": 0,
+        "SKIP": 0
+      },
+      "UPDATE": {
+        "ADD": 3,
+        "REINFORCE": 0,
+        "UPDATE": 12,
+        "DELETE": 0,
+        "SKIP": 0
+      },
+      "DELETE": {
+        "ADD": 0,
+        "REINFORCE": 0,
+        "UPDATE": 10,
+        "DELETE": 0,
+        "SKIP": 0
+      },
+      "SKIP": {
+        "ADD": 2,
+        "REINFORCE": 0,
+        "UPDATE": 0,
+        "DELETE": 0,
+        "SKIP": 18
+      }
+    },
+    "confusion_flat": {
+      "cm_ADD_ADD": 35,
+      "cm_ADD_REINFORCE": 1,
+      "cm_ADD_UPDATE": 3,
+      "cm_ADD_DELETE": 0,
+      "cm_ADD_SKIP": 1,
+      "cm_REINFORCE_ADD": 0,
+      "cm_REINFORCE_REINFORCE": 15,
+      "cm_REINFORCE_UPDATE": 0,
+      "cm_REINFORCE_DELETE": 0,
+      "cm_REINFORCE_SKIP": 0,
+      "cm_UPDATE_ADD": 3,
+      "cm_UPDATE_REINFORCE": 0,
+      "cm_UPDATE_UPDATE": 12,
+      "cm_UPDATE_DELETE": 0,
+      "cm_UPDATE_SKIP": 0,
+      "cm_DELETE_ADD": 0,
+      "cm_DELETE_REINFORCE": 0,
+      "cm_DELETE_UPDATE": 10,
+      "cm_DELETE_DELETE": 0,
+      "cm_DELETE_SKIP": 0,
+      "cm_SKIP_ADD": 2,
+      "cm_SKIP_REINFORCE": 0,
+      "cm_SKIP_UPDATE": 0,
+      "cm_SKIP_DELETE": 0,
+      "cm_SKIP_SKIP": 18
+    },
+    "update_recall": 0.8,
+    "delete_recall": 0.0,
+    "reinforce_precision": 0.9375,
+    "parse_failure_rate": 0.01,
+    "parse_fails": 1,
+    "total_cost_usd": 0.03743323,
+    "mean_cost_per_cluster": 0.0003743323,
+    "avg_latency_ms": 3023.8060187199153,
+    "p50_latency_ms": 3038.8908749446273,
+    "p95_latency_ms": 3746.925791958347
+  },
+  "per_class": {
+    "ADD": {
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875,
+      "support": 40,
+      "tp": 35,
+      "fp": 5,
+      "fn": 5
+    },
+    "REINFORCE": {
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "support": 15,
+      "tp": 15,
+      "fp": 1,
+      "fn": 0
+    },
+    "UPDATE": {
+      "precision": 0.48,
+      "recall": 0.8,
+      "f1": 0.6,
+      "support": 15,
+      "tp": 12,
+      "fp": 13,
+      "fn": 3
+    },
+    "DELETE": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 10,
+      "tp": 0,
+      "fp": 0,
+      "fn": 10
+    },
+    "SKIP": {
+      "precision": 0.9473684210526315,
+      "recall": 0.9,
+      "f1": 0.9230769230769231,
+      "support": 20,
+      "tp": 18,
+      "fp": 1,
+      "fn": 2
+    }
+  },
+  "confusion": {
+    "ADD": {
+      "ADD": 35,
+      "REINFORCE": 1,
+      "UPDATE": 3,
+      "DELETE": 0,
+      "SKIP": 1
+    },
+    "REINFORCE": {
+      "ADD": 0,
+      "REINFORCE": 15,
+      "UPDATE": 0,
+      "DELETE": 0,
+      "SKIP": 0
+    },
+    "UPDATE": {
+      "ADD": 3,
+      "REINFORCE": 0,
+      "UPDATE": 12,
+      "DELETE": 0,
+      "SKIP": 0
+    },
+    "DELETE": {
+      "ADD": 0,
+      "REINFORCE": 0,
+      "UPDATE": 10,
+      "DELETE": 0,
+      "SKIP": 0
+    },
+    "SKIP": {
+      "ADD": 2,
+      "REINFORCE": 0,
+      "UPDATE": 0,
+      "DELETE": 0,
+      "SKIP": 18
+    }
+  },
+  "verdict": "REJECTED",
+  "good_count": 2,
+  "statuses": {
+    "macro_f1": "POOR",
+    "update_recall": "OK",
+    "delete_recall": "POOR",
+    "reinforce_precision": "GOOD",
+    "cost_per_cluster": "GOOD",
+    "latency_p95_ms": "OK"
+  }
+}
