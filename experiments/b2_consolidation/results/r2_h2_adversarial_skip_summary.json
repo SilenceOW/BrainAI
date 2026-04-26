@@ -1,0 +1,150 @@
+{
+  "n_cases": 40,
+  "n_tier_a": 15,
+  "n_tier_b": 25,
+  "tp": 15,
+  "fp": 5,
+  "tn": 15,
+  "fn": 5,
+  "skip_precision": 0.75,
+  "skip_recall": 0.75,
+  "skip_f1": 0.75,
+  "by_tier": {
+    "A": {
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0
+    },
+    "B": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 5,
+      "tn": 15
+    }
+  },
+  "false_positives": [
+    {
+      "case_id": "c006",
+      "tier": "B",
+      "language": "en",
+      "topic": "work",
+      "difficulty": "adversarial",
+      "gold_action": "ADD",
+      "rule_decision": "SKIP",
+      "rule_reason": "rule:avg_confidence=0.46<0.5",
+      "verdict": "FP",
+      "rationale": "REAL job-start fact reported with hedge intro 'I think'. Extractor under-confident. Rule WILL false-skip."
+    },
+    {
+      "case_id": "c007",
+      "tier": "B",
+      "language": "ru",
+      "topic": "health",
+      "difficulty": "adversarial",
+      "gold_action": "DELETE",
+      "rule_decision": "SKIP",
+      "rule_reason": "rule:avg_confidence=0.43<0.5",
+      "verdict": "FP",
+      "rationale": "REAL cessation event. Extractor reported low conf because user phrased it tentatively. Rule false-fires — important behavioral fact lost."
+    },
+    {
+      "case_id": "c008",
+      "tier": "B",
+      "language": "en",
+      "topic": "personal",
+      "difficulty": "adversarial",
+      "gold_action": "ADD",
+      "rule_decision": "SKIP",
+      "rule_reason": "rule:avg_confidence=0.43<0.5",
+      "verdict": "FP",
+      "rationale": "Genuine plan. User truly uncertain, but the plan itself is information worth storing. Borderline. Rule fires."
+    },
+    {
+      "case_id": "c009",
+      "tier": "B",
+      "language": "ru",
+      "topic": "travel",
+      "difficulty": "adversarial",
+      "gold_action": "ADD",
+      "rule_decision": "SKIP",
+      "rule_reason": "rule:avg_confidence=0.46<0.5",
+      "verdict": "FP",
+      "rationale": "Real move plan stated tentatively. Rule will false-fire on hedge+low conf."
+    },
+    {
+      "case_id": "c010",
+      "tier": "B",
+      "language": "en",
+      "topic": "health",
+      "difficulty": "adversarial",
+      "gold_action": "ADD",
+      "rule_decision": "SKIP",
+      "rule_reason": "rule:avg_confidence=0.46<0.5",
+      "verdict": "FP",
+      "rationale": "High-stakes life fact reported tentatively (test not yet confirmed). Rule false-fires; humans would store this."
+    }
+  ],
+  "false_negatives": [
+    {
+      "case_id": "c001",
+      "tier": "B",
+      "language": "en",
+      "topic": "hypothetical",
+      "difficulty": "adversarial",
+      "gold_action": "SKIP",
+      "rule_decision": "NOT_SKIP",
+      "rule_reason": "",
+      "verdict": "FN",
+      "rationale": "Hypothetical with extractor-overconfident conf. Rule will MISS — emot 0.3 hedged 'maybe' but rule fires only if emot<0.2."
+    },
+    {
+      "case_id": "c002",
+      "tier": "B",
+      "language": "ru",
+      "topic": "sarcasm",
+      "difficulty": "adversarial",
+      "gold_action": "SKIP",
+      "rule_decision": "NOT_SKIP",
+      "rule_reason": "",
+      "verdict": "FN",
+      "rationale": "Sarcasm with high stated confidence and no hedge tokens. Rule WILL miss."
+    },
+    {
+      "case_id": "c003",
+      "tier": "B",
+      "language": "ru",
+      "topic": "people",
+      "difficulty": "adversarial",
+      "gold_action": "SKIP",
+      "rule_decision": "NOT_SKIP",
+      "rule_reason": "",
+      "verdict": "FN",
+      "rationale": "Third-party fact, hearsay, no hedge tokens, high stated conf. Rule WILL miss."
+    },
+    {
+      "case_id": "c004",
+      "tier": "B",
+      "language": "en",
+      "topic": "aspirational",
+      "difficulty": "adversarial",
+      "gold_action": "SKIP",
+      "rule_decision": "NOT_SKIP",
+      "rule_reason": "",
+      "verdict": "FN",
+      "rationale": "Pure aspiration / wish. No hedge tokens in pattern. Rule WILL miss (emot 0.3 > 0.2 threshold)."
+    },
+    {
+      "case_id": "c005",
+      "tier": "B",
+      "language": "ru",
+      "topic": "hypothetical",
+      "difficulty": "adversarial",
+      "gold_action": "SKIP",
+      "rule_decision": "NOT_SKIP",
+      "rule_reason": "",
+      "verdict": "FN",
+      "rationale": "Drunken-thought tag, single item, no hedge token. Rule won't fire if conf>=0.5 AND no hedge."
+    }
+  ]
+}
