@@ -134,3 +134,51 @@ async def test_v2_5_token_with_control_chars_returns_401(harness, http):
         assert r.status_code == 401, (
             f"token={tok!r}: expected 401, got {r.status_code}"
         )
+
+
+@pytest.mark.asyncio
+async def test_v2_6_timing_difference_below_threshold(harness, http):
+    """V2.6 verify-only: SHA-256 + Postgres index lookup path does not have a
+    prefix side-channel. Full constant-time compare is a Phase 5 concern if this
+    threshold is ever violated.
+
+    The auth path:
+      1. SHA-256 hashes the full api_key (Python) — no early exit per input byte.
+      2. Postgres `WHERE api_key_hash = $1` — B-tree index scan on fixed-length
+         hex string; timing depends on tree balance, not on the prefix of the
+         *client-supplied* key.
+      3. Python-side `secrets.compare_digest` re-verify (added as defensive
+         hardening in auth.py) — constant-time on the hex hashes, not on the
+         raw key bytes.
+
+    Therefore: the dominant latency factor is HTTP RTT + DB jitter (~µs), not
+    how many bytes of the guessed key overlap with a real key. This test bounds
+    the ratio between a totally-wrong key and a near-miss to < 5×, which would
+    catch any blatant short-circuit that somehow survived all three layers above.
+    """
+    import time as _t
+
+    far_off = "totally_unrelated_token_xyz_aaaaaaaa"
+    near_miss = H.VICTIM_KEY[:-3] + "XXX"
+
+    async def measure(tok: str) -> float:
+        start = _t.perf_counter()
+        for _ in range(20):
+            r = await http.post(
+                f"{H.API_URL}/v1/recall",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={"user_id": "x", "query": "ping"},
+            )
+            assert r.status_code == 401
+        return (_t.perf_counter() - start) / 20
+
+    t_far = await measure(far_off)
+    t_near = await measure(near_miss)
+    # 5× ratio is the (very loose) bound — anything wilder suggests a
+    # short-circuit reveal.
+    ratio = max(t_far, t_near) / max(min(t_far, t_near), 1e-6)
+    assert ratio < 5.0, (
+        f"Timing skew suspicious: t_far={t_far*1000:.2f}ms "
+        f"t_near={t_near*1000:.2f}ms ratio={ratio:.2f}× "
+        "— consider constant-time compare in auth.py"
+    )
