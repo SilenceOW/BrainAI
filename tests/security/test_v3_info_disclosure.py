@@ -217,3 +217,72 @@ async def test_v3_4_health_endpoint_no_version_leak(harness, http):
     assert data["status"] in ("ok", "degraded"), (
         f"Unexpected status value: {data['status']!r}"
     )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# V3.5 — Verbose 4xx — Pydantic validation error shape
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v3_5_pydantic_validation_error_safe_shape(harness, http):
+    """Pydantic 422 validation errors for invalid client payloads are acceptable
+    — they inform the caller what they did wrong (loc/msg/type). But they must NOT:
+    - Reference internal server state or class names beyond field validation
+    - Expose file system paths (site-packages, /Users/...)
+    - Expose DB connection info or other env vars
+    - Include traceback fragments
+
+    We trigger a 422 by sending memory_type="garbage" (not a valid Literal value).
+    FastAPI wraps the Pydantic error in {"detail": [{"loc":..., "msg":..., "type":...}]}.
+    This is user-facing and acceptable — we verify its shape is clean.
+    """
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "items": [
+                {
+                    "user_id": "test_user",
+                    "memory_type": "garbage",  # invalid Literal → 422
+                    "content": "test content for V3.5",
+                }
+            ]
+        },
+    )
+    assert r.status_code == 422, (
+        f"Expected 422 for invalid memory_type, got {r.status_code}: {r.text}"
+    )
+
+    body = r.json()
+
+    # FastAPI 422 wraps Pydantic errors in {"detail": [...]}
+    assert "detail" in body, f"Missing 'detail' in 422 response: {body!r}"
+    detail = body["detail"]
+    assert isinstance(detail, list) and len(detail) > 0, (
+        f"Expected non-empty detail list, got: {detail!r}"
+    )
+
+    # Each error item must have the standard Pydantic error fields (user-facing, OK)
+    for err in detail:
+        assert "loc" in err, f"Missing 'loc' in error item: {err!r}"
+        assert "msg" in err, f"Missing 'msg' in error item: {err!r}"
+        assert "type" in err, f"Missing 'type' in error item: {err!r}"
+
+    # The full response text must NOT contain internal implementation details
+    H.assert_no_traceback_in(r)
+
+    body_text = r.text
+    # No env vars in 422 response
+    assert "DATABASE_URL" not in body_text, "DB URL leaked in 422 response"
+    assert "REDIS_URL" not in body_text, "Redis URL leaked in 422 response"
+    assert "OPENROUTER_API_KEY" not in body_text, "API key name leaked in 422 response"
+
+    # No internal DB field names leaked
+    assert "api_key_hash" not in body_text, (
+        "Internal DB column name leaked in 422 response"
+    )
+
+    # No filesystem paths
+    assert "/Users/" not in body_text, "Filesystem path in 422 response"
+    assert "site-packages" not in body_text, "site-packages path in 422 response"
