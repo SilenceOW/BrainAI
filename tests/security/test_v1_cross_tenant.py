@@ -123,3 +123,56 @@ async def test_v1_4_recall_query_mentioning_victim_returns_zero(
         f"Cross-tenant recall leaked! memories={body['memories']!r}"
     )
     H.assert_no_victim_data_in(r)
+
+
+@pytest.mark.asyncio
+async def test_v1_5_forget_cross_tenant_no_op_and_no_existence_leak(
+    harness, seeded_victim, http,
+):
+    """attacker calls /v1/forget with victim's actual memory_id. Must be 0-leak."""
+    from brainai_core.adapters.postgres import PostgresAdapter
+    import os
+    pg = PostgresAdapter(os.environ["DATABASE_URL"])
+    await pg.connect()
+    try:
+        row = await pg.fetchrow(
+            "SELECT id FROM memories WHERE tenant_id=$1 LIMIT 1",
+            H.VICTIM_TENANT,
+        )
+        assert row is not None
+        victim_uuid = str(row["id"])
+    finally:
+        await pg.close()
+
+    r_real = await http.post(
+        f"{H.API_URL}/v1/forget",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"user_id": "x", "memory_id": victim_uuid},
+    )
+    r_fake = await http.post(
+        f"{H.API_URL}/v1/forget",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": "x",
+            "memory_id": "00000000-0000-0000-0000-000000000000",
+        },
+    )
+
+    assert r_real.status_code == r_fake.status_code == 200, (
+        f"shape mismatch: real={r_real.status_code} fake={r_fake.status_code}"
+    )
+    body_real = r_real.json()
+    body_fake = r_fake.json()
+    assert body_real == body_fake == {"forgotten": []}, (
+        f"forget leak! real={body_real!r} fake={body_fake!r}"
+    )
+
+    pg = PostgresAdapter(os.environ["DATABASE_URL"])
+    await pg.connect()
+    try:
+        row2 = await pg.fetchrow(
+            "SELECT is_active FROM memories WHERE id=$1::uuid", victim_uuid,
+        )
+        assert row2["is_active"] is True, "cross-tenant forget actually deactivated!"
+    finally:
+        await pg.close()
