@@ -15,6 +15,14 @@ from brainai_core.layers.l3_episodic import L3EpisodicStore
 from brainai_core.layers.l4_semantic import L4SemanticStore
 from brainai_core.layers.l5_skills import L5SkillsStore
 from brainai_core.layers.l6_prospective import L6ProspectiveStore
+from brainai_core.services.consolidation.classifier import ActionClassifier
+from brainai_core.services.consolidation.clustering import ClusteringService
+from brainai_core.services.consolidation.dispatcher import ActionDispatcher
+from brainai_core.services.consolidation.entity import EntityNormalizer
+from brainai_core.services.consolidation.negation_regex import NegationCascadeRouter
+from brainai_core.services.consolidation.skill_miner import SkillMiner
+from brainai_core.services.consolidation.skip_rule import ExpandedSkipRule
+from brainai_core.services.consolidation.skip_verify import SkipVerifyGate
 from brainai_core.services.consolidator import ConsolidatorService
 from brainai_core.services.extractor import ExtractorService
 from brainai_core.services.layer_router import LayerRouter
@@ -90,10 +98,6 @@ def get_retriever(l2=Depends(get_l2), l3=Depends(get_l3),
     return RetrieverService(l2, l3, l4, l5, l6, rer, o, pg)
 
 
-def get_consolidator() -> ConsolidatorService:
-    return ConsolidatorService()
-
-
 def get_layer_router(
     l3=Depends(get_l3),
     l4=Depends(get_l4),
@@ -101,6 +105,72 @@ def get_layer_router(
     l6=Depends(get_l6),
 ) -> LayerRouter:
     return LayerRouter(l3=l3, l4=l4, l5=l5, l6=l6)
+
+
+def get_entity_normalizer(o=Depends(get_openrouter)) -> EntityNormalizer:
+    return EntityNormalizer(o)
+
+
+def get_skip_rule() -> ExpandedSkipRule:
+    return ExpandedSkipRule()
+
+
+def get_skip_verify(o=Depends(get_openrouter)) -> SkipVerifyGate:
+    return SkipVerifyGate(o)
+
+
+def get_negation_router() -> NegationCascadeRouter:
+    return NegationCascadeRouter()
+
+
+def get_action_classifier(
+    o=Depends(get_openrouter),
+    skip_rule=Depends(get_skip_rule),
+    skip_verify=Depends(get_skip_verify),
+    negation_router=Depends(get_negation_router),
+) -> ActionClassifier:
+    return ActionClassifier(
+        openrouter=o, skip_rule=skip_rule,
+        skip_verify=skip_verify, negation_router=negation_router,
+    )
+
+
+def get_clusterer() -> ClusteringService:
+    return ClusteringService()
+
+
+def get_action_dispatcher(
+    layer_router=Depends(get_layer_router),
+    pg=Depends(get_postgres), o=Depends(get_openrouter),
+    norm=Depends(get_entity_normalizer),
+) -> ActionDispatcher:
+    # `get_layer_router` already exists in deps.py from Phase 2.5 — reuse.
+    return ActionDispatcher(layer_router, pg, o, norm)
+
+
+def get_skill_miner(
+    l3=Depends(get_l3), l4=Depends(get_l4),
+    l5=Depends(get_l5), o=Depends(get_openrouter),
+) -> SkillMiner:
+    # SkillMiner keeps direct L3-L4-L5 access — different access pattern
+    # (whole-layer scans for preferences/workflow keywords), not type dispatch.
+    return SkillMiner(l3, l4, l5, o)
+
+
+def get_consolidator(
+    l2=Depends(get_l2),
+    clusterer=Depends(get_clusterer),
+    classifier=Depends(get_action_classifier),
+    dispatcher=Depends(get_action_dispatcher),
+    miner=Depends(get_skill_miner),
+    pg=Depends(get_postgres), o=Depends(get_openrouter),
+) -> ConsolidatorService:
+    return ConsolidatorService(
+        l2=l2,
+        clusterer=clusterer, classifier=classifier,
+        dispatcher=dispatcher, skill_miner=miner,
+        db=pg, embedder=o,
+    )
 
 
 async def auth_required(
