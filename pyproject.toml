@@ -39,3 +39,6 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "weekly_real_llm: real-LLM tests, run weekly (~$1 per run)",
+]
