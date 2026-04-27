@@ -406,3 +406,28 @@ Default fan-out covers all (tenant, user) pairs with ≥ `BRAINAI_L2_CRON_THRESH
 - p95 latency per cluster: 3000ms.
 - Typical 50-item user batch: ~6-8s wall-clock with concurrency=5.
 - All Sonnet/Haiku calls carry the OpenRouter ZDR header.
+
+## Security
+
+BrainAI v0.2 has been adversarially validated against 9 classes of B2B threats
+across 49 scenarios (62 test functions including parametrize expansions). See
+`docs/security/v0.2-security-attestation.md` for the full attestation (vectors
+tested, fixes shipped, documented limitations).
+
+Key contracts:
+- **Cross-tenant isolation** — every endpoint scopes by Bearer token; payload
+  fields cannot override tenant.
+- **Auth** — SHA-256 hashed API keys + defensive `secrets.compare_digest`.
+- **Privacy filter** — runs on `/v1/memories` content, `/v1/messages`
+  user_message AND assistant_response, and `/v1/recall` query.
+- **Body cap** — 1 MB per request (V6.4).
+- **Async job hijack** — `/v1/jobs/{id}` is tenant-scoped (V8.1).
+
+Run the security suite:
+
+```bash
+uv run pytest -m security tests/security/ -v
+```
+
+Known v0.2 limitations are listed in `docs/security/known-limitations.md`.
+Each has a Phase 5 ticket.
