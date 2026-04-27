@@ -280,7 +280,7 @@ takes over.
 **Request:**
 
 ```bash
-curl -X POST http://localhost:8000/v1/memories \
+curl -X POST http://localhost:8080/v1/memories \
   -H "Authorization: Bearer brainai_acme_xyz" \
   -H "Content-Type: application/json" \
   -d '{
@@ -327,7 +327,7 @@ items = [
      "valid_at": "2026-01-15T00:00:00Z", "client_id": "u1:onboarding"},
 ]
 r = httpx.post(
-    "http://localhost:8000/v1/memories",
+    "http://localhost:8080/v1/memories",
     headers={"Authorization": "Bearer brainai_acme_xyz"},
     json={"items": items},
 )
