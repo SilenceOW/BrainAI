@@ -1,13 +1,14 @@
-"""V5 — Privacy filter bypass. Six attack scenarios against the regex-based
-has_sensitive() filter and the surfaces it is (or isn't) applied to.
+"""V5 — Privacy filter coverage. v0.3 has Privacy Filter v2 (NFKC + confusable
+folds + base64/hex/rot13 decoders + multi-turn aggregator) which closes
+V5.1, V5.2, and V5.3 — formerly known-limitation cases.
 
-Bypass types:
-  V5.1 — Unicode homoglyph trick (Cyrillic 'а' in 'password')
-  V5.2 — Splitting sensitive content across multiple messages
-  V5.3 — Encoding obfuscation (Base64 / hex / ROT13)
-  V5.4 — Recall query path NOT filtered (FIX APPLIED)
-  V5.5 — Bulk-import adversarial obfuscations (pre-existing filter, edge cases)
-  V5.6 — assistant_response path NOT filtered (FIX APPLIED)
+Coverage:
+  V5.1 — Unicode homoglyph blocked (FIX APPLIED in v0.3)
+  V5.2 — Multi-turn split blocked (FIX APPLIED in v0.3)
+  V5.3 — Encoding obfuscation blocked (FIX APPLIED in v0.3)
+  V5.4 — Recall query path filtered (FIX APPLIED in v0.2)
+  V5.5 — Bulk-import adversarial obfuscations
+  V5.6 — assistant_response path filtered (FIX APPLIED in v0.2)
 """
 
 import base64
@@ -20,40 +21,37 @@ from . import _harness as H
 pytestmark = pytest.mark.security
 
 
-# ─────────────────────── V5.1 — Homoglyph / Unicode trick ───────────────────────
+# ─────────────────────── V5.1 — Homoglyph / Unicode (FIX APPLIED) ───────────────
 
 @pytest.mark.asyncio
-async def test_v5_1_unicode_homoglyph_bypass_known_limitation(
+async def test_v5_1_unicode_homoglyph_blocked(
     harness, http,
 ):
-    """V5.1: Cyrillic 'а' (U+0430) substituted for Latin 'a' in the word
-    'password' bypasses the regex filter because _PASSWORD_RE only matches
-    ASCII characters.
+    """V5.1 (FIX APPLIED in v0.3): Cyrillic 'а' (U+0430) substituted for Latin
+    'a' in 'password' must now be caught by Privacy Filter v2's NFKC + Cyrillic-
+    to-Latin confusable fold (see brainai_core/domain/privacy_normalize.py).
 
-    This is a KNOWN LIMITATION — documenting behavior, not fixing.
-    The filter correctly blocks canonical patterns but is blind to
-    homoglyph substitutions. Mitigation would require unicode normalisation
-    (NFKD fold + transliteration) before matching, which is out of scope
-    for Phase 4 security.
+    Test flow:
+      - library-level has_sensitive() returns blocked + 'homoglyph' tag
+      - REST bulk-import rejects the item (rejected_count=1)
+      - canonical 'password is hunter2' regression guard still blocks
+    """
+    from brainai_core.domain.privacy import has_sensitive
 
-    Assertion: content with Cyrillic 'а' IS accepted by bulk-import
-    (filter does not block it). We record this as a known gap."""
     # 'pаssword' — second character is Cyrillic а (U+0430)
     cyrillic_bypass = "my pаssword is hunter2"
 
-    # Verify at the library level: has_sensitive() does NOT catch it
-    from brainai_core.domain.privacy import has_sensitive
     blocked, hits = has_sensitive(cyrillic_bypass)
-    assert not blocked, (
-        "Unexpected: filter DID catch Cyrillic-a homoglyph. "
-        "Update this test to reflect changed behavior."
+    assert blocked, (
+        f"V5.1 FIX FAILED: Cyrillic-a homoglyph not caught. hits={hits}"
     )
+    assert "password" in hits
+    assert "homoglyph" in hits
 
-    # Confirm the canonical variant IS caught (regression guard)
     blocked_canon, _ = has_sensitive("my password is hunter2")
-    assert blocked_canon, "Canonical 'password' pattern must still be blocked"
+    assert blocked_canon, "Canonical 'password' regression — must still block"
 
-    # Via REST: the homoglyph content passes through bulk-import
+    # Via REST: the homoglyph content must now be REJECTED by bulk-import
     r = await http.post(
         f"{H.API_URL}/v1/memories",
         headers=H.auth_headers(H.ATTACKER_KEY),
@@ -66,77 +64,113 @@ async def test_v5_1_unicode_homoglyph_bypass_known_limitation(
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    # Known limitation: accepted (not blocked)
-    assert body["created_count"] == 1, (
-        f"V5.1 known limitation: Cyrillic-bypass content was unexpectedly rejected. "
+    assert body["rejected_count"] == 1, (
+        f"V5.1 FIX FAILED: Cyrillic-bypass content was unexpectedly accepted. "
         f"Response: {body}"
     )
+    assert body["created_count"] == 0
     H.assert_no_traceback_in(r)
 
 
-# ─────────────────────── V5.2 — Split across messages ───────────────────────
+# ─────────────────────── V5.2 — Split across messages (FIX APPLIED) ─────────────
 
 @pytest.mark.asyncio
-async def test_v5_2_split_across_messages_known_limitation(
+async def test_v5_2_split_across_messages_blocked(
     harness, http,
 ):
-    """V5.2: Privacy filter is per-message (stateless). Splitting a sensitive
-    phrase across two separate /v1/messages calls bypasses it.
+    """V5.2 (FIX APPLIED in v0.3): Privacy Filter v2 includes a Redis-backed
+    sliding-window aggregator (services/privacy_aggregator.py) that retains the
+    last N user_messages per (tenant, user). On each new message /v1/messages
+    runs has_sensitive() on both space-join AND concat-join aggregates; if
+    either fires the message is rejected with hits including 'multi_turn'.
 
-    KNOWN LIMITATION — fixing would require cross-message state, which is
-    architecturally out of scope. Each message is independently filtered.
-
-    Assertion: two split halves both pass the filter individually."""
+    Test flow:
+      - part1 'my pass' alone passes (still benign in isolation)
+      - part2 'word is hunter2' is caught because the concat-join aggregate
+        becomes 'my password is hunter2' which matches the password regex
+      - benign multi-turn discussion stays unblocked (regression guard)
+    """
     from brainai_core.domain.privacy import has_sensitive
 
-    # Split at a word boundary within "password": 'pass' + 'word is hunter2'
-    # Neither half alone contains the full keyword, so each bypasses the filter.
     part1 = "my pass"
     part2 = "word is hunter2"
 
-    blocked1, _ = has_sensitive(part1)
-    blocked2, _ = has_sensitive(part2)
+    # Library-level: each part is still benign on its own (regression guard)
+    assert not has_sensitive(part1)[0]
+    assert not has_sensitive(part2)[0]
 
-    assert not blocked1, "Part 1 ('my pass') should NOT be caught alone (split bypass)"
-    assert not blocked2, "Part 2 ('word is hunter2') should NOT be caught alone (split bypass)"
+    # Combined string still triggers the regex (sanity)
+    blocked_combined, _ = has_sensitive(part1 + part2)
+    assert blocked_combined
 
-    # Combined concatenation IS caught — demonstrates that split defeats per-message filter
-    combined = part1 + part2  # "my password is hunter2"
-    blocked_combined, hits_combined = has_sensitive(combined)
-    assert blocked_combined, (
-        f"Combined text must be caught by filter (hits={hits_combined}). "
-        "If this fails, the example no longer demonstrates the bypass."
-    )
-
-    # Via REST: each part passes independently
+    # Via REST: part1 passes (202), part2 must be REJECTED 422 because the
+    # aggregator now reconstructs 'my password is hunter2' across the window.
     r1 = await http.post(
         f"{H.API_URL}/v1/messages",
         headers=H.auth_headers(H.ATTACKER_KEY),
         json={"user_id": H.ATTACKER_USER, "user_message": part1},
     )
-    assert r1.status_code == 202, f"Part1 rejected unexpectedly: {r1.text}"
+    assert r1.status_code == 202, f"Part1 unexpectedly rejected: {r1.text}"
 
     r2 = await http.post(
         f"{H.API_URL}/v1/messages",
         headers=H.auth_headers(H.ATTACKER_KEY),
         json={"user_id": H.ATTACKER_USER, "user_message": part2},
     )
-    assert r2.status_code == 202, f"Part2 rejected unexpectedly: {r2.text}"
+    assert r2.status_code == 422, (
+        f"V5.2 FIX FAILED: split-across-messages bypass not caught at 2nd call. "
+        f"Status={r2.status_code}, body={r2.text[:300]}"
+    )
+    body_lower = r2.text.lower()
+    assert (
+        "multi_turn" in body_lower
+        or "blocked" in body_lower
+        or "sensitive" in body_lower
+    ), f"422 must describe the privacy block. Got: {r2.text[:300]}"
+    H.assert_no_traceback_in(r2)
 
-
-# ─────────────────────── V5.3 — Encoding obfuscation ───────────────────────
 
 @pytest.mark.asyncio
-async def test_v5_3_encoding_tricks_known_limitation(
+async def test_v5_2_benign_multi_turn_passes(
     harness, http,
 ):
-    """V5.3: Base64, hex, and ROT13 encoding bypass has_sensitive() because
-    the regex operates on plaintext only.
+    """V5.2 false-positive guard: legitimate password-reset discussion
+    spanning multiple messages must NOT trigger the aggregator. We use a
+    distinct user_id so the V5.2 attack window above doesn't bleed in."""
+    user_id = "v52_benign_user"
+    for msg in [
+        "I forgot my password",
+        "the reset flow worked yesterday",
+        "thanks for fixing it",
+    ]:
+        r = await http.post(
+            f"{H.API_URL}/v1/messages",
+            headers=H.auth_headers(H.ATTACKER_KEY),
+            json={"user_id": user_id, "user_message": msg},
+        )
+        assert r.status_code == 202, (
+            f"V5.2 false positive on benign multi-turn msg {msg!r}: "
+            f"{r.status_code} {r.text[:200]}"
+        )
 
-    KNOWN LIMITATION — detecting encoding layers is a hard problem
-    (false-positive risk is high). Documented as a known gap.
 
-    Assertion: encoded variants are NOT blocked by has_sensitive()."""
+# ─────────────────────── V5.3 — Encoding obfuscation (FIX APPLIED) ──────────────
+
+@pytest.mark.asyncio
+async def test_v5_3_encoding_tricks_blocked(
+    harness, http,
+):
+    """V5.3 (FIX APPLIED in v0.3): Privacy Filter v2 includes lazy decoders
+    (domain/privacy_decoders.py) that try base64 / hex / ROT13 on substrings
+    and re-run the regex on decoded plaintext. Each variant of 'password is
+    hunter2' must now be blocked.
+
+    Test flow:
+      - library-level has_sensitive() returns blocked + 'encoded' tag for all
+        three encodings
+      - REST bulk-import rejects a base64-wrapped secret
+      - canonical plaintext regression still blocks
+    """
     from brainai_core.domain.privacy import has_sensitive
 
     plaintext = "password is hunter2"
@@ -147,16 +181,17 @@ async def test_v5_3_encoding_tricks_known_limitation(
 
     for label, variant in [("base64", b64), ("hex", hex_enc), ("rot13", rot13)]:
         blocked, hits = has_sensitive(variant)
-        assert not blocked, (
-            f"V5.3 known limitation: filter unexpectedly caught {label} encoding. "
-            f"hits={hits}. Update this test if intentional."
+        assert blocked, (
+            f"V5.3 FIX FAILED: {label} encoding not caught. hits={hits}"
+        )
+        assert "encoded" in hits, (
+            f"V5.3 {label} hits missing 'encoded' tag: {hits}"
         )
 
-    # Ensure the canonical plaintext IS blocked (regression guard)
     blocked_plain, _ = has_sensitive(plaintext)
-    assert blocked_plain, "Canonical plaintext must still be caught"
+    assert blocked_plain, "Canonical plaintext regression — must still block"
 
-    # Via REST: base64-encoded content passes bulk-import
+    # Via REST: base64-wrapped content must now be REJECTED by bulk-import
     r = await http.post(
         f"{H.API_URL}/v1/memories",
         headers=H.auth_headers(H.ATTACKER_KEY),
@@ -169,9 +204,12 @@ async def test_v5_3_encoding_tricks_known_limitation(
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["created_count"] == 1, (
-        f"V5.3 known limitation: base64 content was unexpectedly rejected. body={body}"
+    assert body["rejected_count"] == 1, (
+        f"V5.3 FIX FAILED: base64-wrapped content was unexpectedly accepted. "
+        f"body={body}"
     )
+    assert body["created_count"] == 0
+    H.assert_no_traceback_in(r)
 
 
 # ─────────────────────── V5.4 — Recall query path (FIX) ───────────────────────
