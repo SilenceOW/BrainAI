@@ -51,6 +51,8 @@ Output ONLY a JSON array (empty if nothing to extract):
 
 
 class ExtractorService:
+    _ROLE_ALLOW = {"user", "assistant"}
+
     def __init__(self, openrouter: OpenRouterAdapter,
                  l2: L2ShortTermBuffer, l4: L4SemanticStore,
                  model: str = EXTRACTOR_MODEL):
@@ -58,6 +60,12 @@ class ExtractorService:
         self.l2 = l2
         self.l4 = l4
         self.model = model
+
+    def _coerce_role(self, role: str) -> str:
+        """V4.4: defense in depth. Pydantic should already enforce
+        role ∈ {user,assistant}, but if a poisoned role slips through
+        (schema relaxation, direct service call, etc.), force it to 'user'."""
+        return role if role in self._ROLE_ALLOW else "user"
 
     async def extract(self, turn: ChatTurn, tenant_id: str) -> list[UUID]:
         if has_sensitive(turn.user_message)[0]:
@@ -91,7 +99,10 @@ class ExtractorService:
             if active_facts else "(none)"
         )
         recent_str = (
-            "\n".join(f"{m.role}: {m.content}" for m in turn.recent_messages[-5:])
+            "\n".join(
+                f"{self._coerce_role(m.role)}: {m.content}"
+                for m in turn.recent_messages[-5:]
+            )
             if turn.recent_messages else "(none)"
         )
         assistant_section = (
