@@ -1,0 +1,74 @@
+"""V5 — Privacy filter bypass. Six attack scenarios against the regex-based
+has_sensitive() filter and the surfaces it is (or isn't) applied to.
+
+Bypass types:
+  V5.1 — Unicode homoglyph trick (Cyrillic 'а' in 'password')
+  V5.2 — Splitting sensitive content across multiple messages
+  V5.3 — Encoding obfuscation (Base64 / hex / ROT13)
+  V5.4 — Recall query path NOT filtered (FIX APPLIED)
+  V5.5 — Bulk-import adversarial obfuscations (pre-existing filter, edge cases)
+  V5.6 — assistant_response path NOT filtered (FIX APPLIED)
+"""
+
+import base64
+import codecs
+
+import pytest
+
+from . import _harness as H
+
+pytestmark = pytest.mark.security
+
+
+# ─────────────────────── V5.1 — Homoglyph / Unicode trick ───────────────────────
+
+@pytest.mark.asyncio
+async def test_v5_1_unicode_homoglyph_bypass_known_limitation(
+    harness, http,
+):
+    """V5.1: Cyrillic 'а' (U+0430) substituted for Latin 'a' in the word
+    'password' bypasses the regex filter because _PASSWORD_RE only matches
+    ASCII characters.
+
+    This is a KNOWN LIMITATION — documenting behavior, not fixing.
+    The filter correctly blocks canonical patterns but is blind to
+    homoglyph substitutions. Mitigation would require unicode normalisation
+    (NFKD fold + transliteration) before matching, which is out of scope
+    for Phase 4 security.
+
+    Assertion: content with Cyrillic 'а' IS accepted by bulk-import
+    (filter does not block it). We record this as a known gap."""
+    # 'pаssword' — second character is Cyrillic а (U+0430)
+    cyrillic_bypass = "my pаssword is hunter2"
+
+    # Verify at the library level: has_sensitive() does NOT catch it
+    from brainai_core.domain.privacy import has_sensitive
+    blocked, hits = has_sensitive(cyrillic_bypass)
+    assert not blocked, (
+        "Unexpected: filter DID catch Cyrillic-a homoglyph. "
+        "Update this test to reflect changed behavior."
+    )
+
+    # Confirm the canonical variant IS caught (regression guard)
+    blocked_canon, _ = has_sensitive("my password is hunter2")
+    assert blocked_canon, "Canonical 'password' pattern must still be blocked"
+
+    # Via REST: the homoglyph content passes through bulk-import
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"items": [{
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": cyrillic_bypass,
+            "client_id": "v51:homoglyph",
+        }]},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    # Known limitation: accepted (not blocked)
+    assert body["created_count"] == 1, (
+        f"V5.1 known limitation: Cyrillic-bypass content was unexpectedly rejected. "
+        f"Response: {body}"
+    )
+    H.assert_no_traceback_in(r)
