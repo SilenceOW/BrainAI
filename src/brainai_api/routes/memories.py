@@ -1,13 +1,21 @@
+from datetime import datetime
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Query
+from asyncpg.exceptions import UniqueViolationError
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from brainai_core.adapters.openrouter import OpenRouterAdapter
 from brainai_core.adapters.postgres import PostgresAdapter
-from brainai_core.domain.types import Tenant
+from brainai_core.domain.privacy import has_sensitive
+from brainai_core.domain.types import Memory, MemoryType, Tenant
 from brainai_core.layers.l3_episodic import _row_to_memory
-from brainai_api.deps import auth_required, get_postgres
+from brainai_core.services.layer_router import LayerRouter
+from brainai_api.deps import (
+    auth_required, get_layer_router, get_openrouter, get_postgres,
+)
 from brainai_api.schemas import (
+    BulkImportItem, BulkImportItemResult, BulkImportRequest, BulkImportResponse,
     ForgetRequest, ForgetResponse, MemoryItem,
 )
 
@@ -72,3 +80,138 @@ async def forget(
             await pg.execute("UPDATE memories SET is_active=FALSE WHERE id=$1", r["id"])
             forgotten.append(str(r["id"]))
     return ForgetResponse(forgotten=forgotten)
+
+
+# ─────────────── Phase 2.5: bulk-import ───────────────
+
+
+_BULK_IMPORT_MAX_ITEMS = 100
+
+
+async def _find_existing_by_client_id(
+    pg: PostgresAdapter, tenant_id: str, client_id: str,
+) -> UUID | None:
+    row = await pg.fetchrow(
+        "SELECT id FROM memories WHERE tenant_id=$1 AND client_id=$2 LIMIT 1",
+        tenant_id, client_id,
+    )
+    return row["id"] if row else None
+
+
+def _build_memory(
+    item: BulkImportItem, tenant_id: str, embedding: list[float],
+) -> Memory:
+    now = datetime.utcnow()
+    return Memory(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        user_id=item.user_id,
+        memory_type=MemoryType(item.memory_type),
+        content=item.content,
+        embedding=embedding,
+        confidence=item.confidence,
+        significance=item.significance,
+        source=item.source,
+        created_at=now,
+        valid_at=item.valid_at,
+        invalid_at=item.invalid_at,
+        expired_at=None,
+        updated_at=now,
+        canonical_entity=item.canonical_entity,
+        entity_variants=list(item.entity_variants),
+        metadata=dict(item.metadata),
+        last_referenced=None,
+        reference_count=0,
+        is_active=True,
+        source_l2_ids=[],
+    )
+
+
+@router.post("/memories", response_model=BulkImportResponse)
+async def bulk_import_memories(
+    req: BulkImportRequest,
+    tenant: Tenant = Depends(auth_required),
+    pg: PostgresAdapter = Depends(get_postgres),
+    o: OpenRouterAdapter = Depends(get_openrouter),
+    router_: LayerRouter = Depends(get_layer_router),
+) -> BulkImportResponse:
+    if len(req.items) > _BULK_IMPORT_MAX_ITEMS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"too many items: {len(req.items)} > {_BULK_IMPORT_MAX_ITEMS}",
+        )
+
+    results: list[BulkImportItemResult] = []
+    created = duplicate = rejected = 0
+
+    for item in req.items:
+        # 1. Privacy filter
+        is_blocked, hits = has_sensitive(item.content)
+        if is_blocked:
+            results.append(BulkImportItemResult(
+                client_id=item.client_id, id=None, status="rejected",
+                error=f"sensitive content blocked: {','.join(hits)}",
+            ))
+            rejected += 1
+            continue
+
+        # 2. Idempotency check
+        if item.client_id:
+            existing_id = await _find_existing_by_client_id(
+                pg, tenant.id, item.client_id,
+            )
+            if existing_id is not None:
+                results.append(BulkImportItemResult(
+                    client_id=item.client_id, id=str(existing_id),
+                    status="duplicate",
+                ))
+                duplicate += 1
+                continue
+
+        # 3. Embed
+        try:
+            embedding = await o.embed(item.content)
+        except Exception as e:  # noqa: BLE001
+            results.append(BulkImportItemResult(
+                client_id=item.client_id, id=None, status="rejected",
+                error=f"embedding failed: {type(e).__name__}: {e}",
+            ))
+            rejected += 1
+            continue
+
+        # 4. Layer dispatch + 5. build Memory + 6. insert
+        store = router_.route(item.memory_type)
+        memory = _build_memory(item, tenant.id, embedding)
+        try:
+            new_id = await store.insert(memory, client_id=item.client_id)
+        except UniqueViolationError:
+            existing_id = await _find_existing_by_client_id(
+                pg, tenant.id, item.client_id or "",
+            )
+            if existing_id is not None:
+                results.append(BulkImportItemResult(
+                    client_id=item.client_id, id=str(existing_id),
+                    status="duplicate",
+                ))
+                duplicate += 1
+                continue
+            raise
+        except Exception as e:  # noqa: BLE001
+            results.append(BulkImportItemResult(
+                client_id=item.client_id, id=None, status="rejected",
+                error=f"db insert failed: {type(e).__name__}: {e}",
+            ))
+            rejected += 1
+            continue
+
+        results.append(BulkImportItemResult(
+            client_id=item.client_id, id=str(new_id), status="created",
+        ))
+        created += 1
+
+    return BulkImportResponse(
+        results=results,
+        created_count=created,
+        duplicate_count=duplicate,
+        rejected_count=rejected,
+    )
