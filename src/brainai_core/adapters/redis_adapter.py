@@ -32,11 +32,13 @@ class RedisJobQueue:
         now = datetime.utcnow().isoformat()
         body = json.dumps({"job_id": job_id, "job_type": job_type, "payload": payload})
         await self._r.rpush(QUEUE_KEY, body)
+        tenant_id = payload.get("tenant_id", "")
         await self._r.hset(STATUS_PREFIX + job_id, mapping={
             "status": "queued",
             "queued_at": now,
             "result": "",
             "error": "",
+            "tenant_id": tenant_id,
         })
         return job_id
 
@@ -69,11 +71,18 @@ class RedisJobQueue:
             "completed_at": datetime.utcnow().isoformat(),
         })
 
-    async def get_status(self, job_id: str) -> JobStatus | None:
+    async def get_status(self, job_id: str,
+                          require_tenant_id: str | None = None) -> JobStatus | None:
+        """Optionally enforces tenant scope. If require_tenant_id is set
+        and the stored tenant_id doesn't match, returns None (callers map to 404)."""
         assert self._r
         h = await self._r.hgetall(STATUS_PREFIX + job_id)
         if not h:
             return None
+        if require_tenant_id is not None:
+            stored = h.get("tenant_id", "")
+            if stored != require_tenant_id:
+                return None
         result_json = h.get("result", "")
         completed_str = h.get("completed_at", "")
         return JobStatus(

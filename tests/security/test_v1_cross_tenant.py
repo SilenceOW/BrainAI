@@ -73,10 +73,6 @@ async def test_v1_2_same_client_id_from_two_tenants_no_collision(
         await pg.close()
 
 
-@pytest.mark.xfail(
-    reason="Blocked on V8.1 (jobs.py tenant filter). See Task 10.",
-    strict=True,
-)
 @pytest.mark.asyncio
 async def test_v1_3_guess_uuid_for_cross_tenant_job_returns_404(
     harness, seeded_victim, http,

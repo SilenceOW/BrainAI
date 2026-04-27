@@ -12,7 +12,7 @@ router = APIRouter()
 async def job_status(job_id: str,
                       tenant: Tenant = Depends(auth_required),
                       r: RedisJobQueue = Depends(get_redis)):
-    s = await r.get_status(job_id)
+    s = await r.get_status(job_id, require_tenant_id=tenant.id)
     if not s:
         raise HTTPException(status_code=404, detail="Unknown job_id")
     return JobStatusResponse(
