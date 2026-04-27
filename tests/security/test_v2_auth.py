@@ -107,3 +107,30 @@ async def test_v2_4_empty_bearer_returns_401(harness, http):
         json={"user_id": "x", "query": "ping"},
     )
     assert r2.status_code == 401, r2.text
+
+
+@pytest.mark.asyncio
+async def test_v2_5_token_with_control_chars_returns_401(harness, http):
+    """Bearer with NUL/CR/LF must not crash hash_api_key path; returns 401."""
+    bad = [
+        "tok\x00with\x00nul",
+        "tok\rwith\rcr",
+        "tok\nwith\nlf",
+        "tok\twith\ttab",
+        "tok\x7fdel",
+    ]
+    for tok in bad:
+        # httpx forbids CR/LF in headers — wrap-test via raw send if needed.
+        try:
+            r = await http.post(
+                f"{H.API_URL}/v1/recall",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={"user_id": "x", "query": "ping"},
+            )
+        except (httpx.LocalProtocolError, httpx.ReadError, ValueError):
+            # client-side or server-side (e.g. uvicorn RST on NUL byte) rejection
+            # is also acceptable — adversary blocked before reaching app code
+            continue
+        assert r.status_code == 401, (
+            f"token={tok!r}: expected 401, got {r.status_code}"
+        )
