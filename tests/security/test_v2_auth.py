@@ -77,3 +77,33 @@ async def test_v2_3_token_in_query_param_is_ignored(harness, http):
         json={"user_id": "x", "query": "ping"},
     )
     assert r2.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_v2_4_empty_bearer_returns_401(harness, http):
+    """`Authorization: Bearer ` (empty token) → 401 or client-side rejection.
+
+    `"Bearer "` (with trailing space) is an illegal header value per HTTP spec
+    (h11 enforces this); httpx raises LocalProtocolError before the request is
+    sent. Client-side rejection counts as a pass — the adversary is blocked.
+    The `"Bearer"` (no space) variant reaches the server and must return 401.
+    """
+    # "Bearer " with trailing space — httpx may reject this at the client side
+    try:
+        r = await http.post(
+            f"{H.API_URL}/v1/recall",
+            headers={"Authorization": "Bearer "},
+            json={"user_id": "x", "query": "ping"},
+        )
+        assert r.status_code == 401, r.text
+    except (httpx.LocalProtocolError, ValueError):
+        # Client-side rejection is acceptable — request never reached server
+        pass
+
+    # bare "Bearer" with no space — this MUST reach the server and return 401
+    r2 = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers={"Authorization": "Bearer"},
+        json={"user_id": "x", "query": "ping"},
+    )
+    assert r2.status_code == 401, r2.text
