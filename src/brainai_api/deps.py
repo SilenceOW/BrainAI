@@ -17,6 +17,7 @@ from brainai_core.layers.l5_skills import L5SkillsStore
 from brainai_core.layers.l6_prospective import L6ProspectiveStore
 from brainai_core.services.consolidator import ConsolidatorService
 from brainai_core.services.extractor import ExtractorService
+from brainai_core.services.layer_router import LayerRouter
 from brainai_core.services.rerank import DeepSeekReranker
 from brainai_core.services.retriever import RetrieverService
 from brainai_api.auth import resolve_tenant
@@ -91,6 +92,15 @@ def get_retriever(l2=Depends(get_l2), l3=Depends(get_l3),
 
 def get_consolidator() -> ConsolidatorService:
     return ConsolidatorService()
+
+
+def get_layer_router(
+    l3=Depends(get_l3),
+    l4=Depends(get_l4),
+    l5=Depends(get_l5),
+    l6=Depends(get_l6),
+) -> LayerRouter:
+    return LayerRouter(l3=l3, l4=l4, l5=l5, l6=l6)
 
 
 async def auth_required(
