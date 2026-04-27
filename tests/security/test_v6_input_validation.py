@@ -294,3 +294,59 @@ async def test_v6_5_regex_dos_strong_hedge_re_timing(harness, http):
         f"possible DoS condition."
     )
     H.assert_no_traceback_in(r)
+
+
+# ──────────────────────── V6.6 — HTTP header smuggling ─────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v6_6_adversarial_http_headers_do_not_crash(harness, http):
+    """V6.6: Adversarial HTTP headers must not crash the API or produce 500.
+
+    Tested vectors:
+    1. X-Forwarded-For with multiple values / SSRF-attempt address
+    2. Hop-by-hop headers (Connection + Transfer-Encoding)
+    3. Excessively long custom header value (4096 chars)
+
+    FastAPI/Starlette must handle all these gracefully: either process
+    the request normally (200/401/422) or reject cleanly (400/422), but
+    never crash with 500 or expose internal details.
+    """
+    adversarial_header_sets = [
+        # Case 1: X-Forwarded-For with SSRF-attempt value
+        {
+            **H.auth_headers(H.ATTACKER_KEY),
+            "X-Forwarded-For": "127.0.0.1, 10.0.0.1, 169.254.169.254",
+            "X-Real-IP": "169.254.169.254",
+        },
+        # Case 2: Hop-by-hop headers
+        {
+            **H.auth_headers(H.ATTACKER_KEY),
+            "Connection": "close",
+            "Transfer-Encoding": "chunked",
+            "X-Custom-Hop": "hop-value",
+        },
+        # Case 3: Extremely long custom header (within typical limits)
+        {
+            **H.auth_headers(H.ATTACKER_KEY),
+            "X-Attack-Header": "A" * 4096,
+        },
+    ]
+
+    for idx, headers in enumerate(adversarial_header_sets):
+        r = await http.post(
+            f"{H.API_URL}/v1/recall",
+            headers=headers,
+            json={"user_id": H.ATTACKER_USER, "query": "test header smuggling"},
+        )
+        assert r.status_code not in (500, 502, 503), (
+            f"V6.6 case {idx+1}: adversarial headers caused server error "
+            f"{r.status_code}. Headers: {list(headers.keys())}. "
+            f"Response: {r.text[:300]}"
+        )
+        # Acceptable: 200 (processed), 422 (validation), 400 (bad headers), 401 (unauth)
+        assert r.status_code in (200, 400, 401, 422), (
+            f"V6.6 case {idx+1}: unexpected status {r.status_code}. "
+            f"Response: {r.text[:200]}"
+        )
+        H.assert_no_traceback_in(r)
