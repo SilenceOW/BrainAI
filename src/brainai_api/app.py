@@ -3,6 +3,7 @@
 import os
 from contextlib import asynccontextmanager
 
+import redis.asyncio as redis_async
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
@@ -10,6 +11,7 @@ from starlette.requests import Request
 from brainai_core.adapters.openrouter import OpenRouterAdapter
 from brainai_core.adapters.postgres import PostgresAdapter
 from brainai_core.adapters.redis_adapter import RedisJobQueue
+from brainai_core.services.privacy_aggregator import PrivacyAggregator
 from brainai_api.deps import set_globals
 from brainai_api.routes import (
     consolidate, health, jobs, memories, messages, recall,
@@ -20,18 +22,34 @@ _BODY_SIZE_LIMIT = 1_048_576  # 1 MB — V6.4 body-size cap
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    redis_url = os.environ.get("REDIS_URL", "redis://localhost:6380/0")
     pg = PostgresAdapter(os.environ["DATABASE_URL"])
     o = OpenRouterAdapter(api_key=os.environ["OPENROUTER_API_KEY"])
-    r = RedisJobQueue(os.environ.get("REDIS_URL", "redis://localhost:6380/0"))
+    r = RedisJobQueue(redis_url)
     await pg.connect()
     await r.connect()
-    set_globals(pg, o, r)
+
+    # V5.2 — Privacy aggregator. Owns its own redis client so the job-queue
+    # adapter API stays focused.
+    privacy_agg: PrivacyAggregator | None = None
+    privacy_redis = None
+    if os.getenv("PRIVACY_AGG_ENABLED", "true").lower() == "true":
+        privacy_redis = redis_async.from_url(redis_url, decode_responses=True)
+        privacy_agg = PrivacyAggregator(
+            privacy_redis,
+            window_n=int(os.getenv("PRIVACY_AGG_WINDOW_N", "5")),
+            ttl_sec=int(os.getenv("PRIVACY_AGG_TTL_SEC", "300")),
+        )
+
+    set_globals(pg, o, r, privacy_agg)
     try:
         yield
     finally:
         await pg.close()
         await o.close()
         await r.close()
+        if privacy_redis is not None:
+            await privacy_redis.aclose()
 
 
 app = FastAPI(title="BrainAI v0.2 API", lifespan=lifespan)

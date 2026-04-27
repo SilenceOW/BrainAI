@@ -26,6 +26,7 @@ from brainai_core.services.consolidation.skip_verify import SkipVerifyGate
 from brainai_core.services.consolidator import ConsolidatorService
 from brainai_core.services.extractor import ExtractorService
 from brainai_core.services.layer_router import LayerRouter
+from brainai_core.services.privacy_aggregator import PrivacyAggregator
 from brainai_core.services.rerank import DeepSeekReranker
 from brainai_core.services.retriever import RetrieverService
 from brainai_api.auth import resolve_tenant
@@ -35,11 +36,13 @@ from brainai_api.auth import resolve_tenant
 _pg: PostgresAdapter | None = None
 _o: OpenRouterAdapter | None = None
 _r: RedisJobQueue | None = None
+_privacy_agg: PrivacyAggregator | None = None
 
 
-def set_globals(pg, o, r):
-    global _pg, _o, _r
+def set_globals(pg, o, r, privacy_agg: PrivacyAggregator | None = None):
+    global _pg, _o, _r, _privacy_agg
     _pg, _o, _r = pg, o, r
+    _privacy_agg = privacy_agg
 
 
 def get_postgres() -> PostgresAdapter:
@@ -55,6 +58,12 @@ def get_openrouter() -> OpenRouterAdapter:
 def get_redis() -> RedisJobQueue:
     assert _r
     return _r
+
+
+def get_privacy_aggregator() -> PrivacyAggregator | None:
+    """Returns the configured aggregator or None if PRIVACY_AGG_ENABLED is
+    false / lifespan didn't construct one."""
+    return _privacy_agg
 
 
 def get_l2(pg=Depends(get_postgres),
