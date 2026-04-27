@@ -131,3 +131,123 @@ class RetrievalResult:
     cost_usd: float
     latency_ms: float
     debug: dict = field(default_factory=dict)
+
+
+class ConsolidationAction(str, Enum):
+    """All possible action values across the pipeline.
+
+    LLM-emittable (4 values, validated by B2 R2.H1):
+      REINFORCE | ADD | UPDATE | RETRACT.
+    Pipeline-only (set by stages, never emitted by LLM):
+      SKIP      — Stage 1/2 rule/verify or parse-fail fallback.
+      DELETE    — storage-side mapping of RETRACT, returned by
+                  `ActionDispatcher.apply` for backwards-compat with
+                  external API consumers (counts.delete telemetry).
+
+    The classifier's parse_response treats SKIP / DELETE in LLM output
+    as parse errors — see ActionClassifier._LLM_ACTIONS.
+    """
+    REINFORCE = "REINFORCE"
+    ADD = "ADD"
+    UPDATE = "UPDATE"
+    RETRACT = "RETRACT"
+    SKIP = "SKIP"
+    DELETE = "DELETE"
+
+
+@dataclass(frozen=True)
+class SkipDecision:
+    """Output of the SKIP sub-pipeline (ExpandedSkipRule + SkipVerifyGate).
+
+    action='skip'    → cluster will become SKIP at orchestrator level.
+    action='content' → cluster proceeds to negation cascade + 4-action LLM.
+
+    source='rule'         → ExpandedSkipRule decided.
+    source='verify_gate'  → SkipVerifyGate (Haiku binary) decided.
+    source='default'      → rule said NOT_SKIP, no verify needed.
+    """
+    action: Literal["skip", "content"]
+    source: Literal["rule", "verify_gate", "default"]
+    reason: str = ""
+
+
+@dataclass(frozen=True)
+class Cluster:
+    """Group of L2 items semantically similar (cosine ≥ threshold)
+    AND sharing memory_type. Constructed by ClusteringService."""
+    items: list[L2Item]
+    centroid: list[float]
+    memory_type: MemoryType
+    max_reinforcement: int
+
+    @property
+    def avg_confidence(self) -> float:
+        if not self.items:
+            return 0.0
+        return sum(i.current_confidence for i in self.items) / len(self.items)
+
+    @property
+    def total_emotional_weight(self) -> float:
+        return sum(i.emotional_weight for i in self.items)
+
+    @property
+    def any_correction(self) -> bool:
+        return any(i.is_correction for i in self.items)
+
+    @property
+    def representative_content(self) -> str:
+        if not self.items:
+            return ""
+        return max(self.items, key=lambda i: i.current_confidence).content
+
+
+@dataclass(frozen=True)
+class ActionDecision:
+    """4-stage classifier sub-pipeline output for one cluster.
+
+    `action` is one of REINFORCE | ADD | UPDATE | RETRACT | SKIP.
+    `cascade_route` records which stage produced the decision so Phase 4
+    can recalibrate trigger thresholds against real-data distribution.
+    """
+    action: ConsolidationAction
+    target_id: UUID | None
+    new_content: str | None
+    memory_type: MemoryType | None
+    reasoning: str
+    raw_response: str
+    cascade_route: Literal["skip_rule", "verify_gate", "haiku", "sonnet"] = "haiku"
+
+
+@dataclass(frozen=True)
+class EntityNormalization:
+    """EntityNormalizer.normalize() output."""
+    canonical_entity: str | None
+    entity_variants: list[str]
+    cost_usd: float
+
+
+@dataclass(frozen=True)
+class ConsolidationActionCounts:
+    """delete is populated from RETRACT-action clusters after the API
+    boundary mapping in ActionDispatcher.apply()."""
+    reinforce: int = 0
+    add: int = 0
+    update: int = 0
+    delete: int = 0
+    skip: int = 0
+    failed: int = 0
+
+
+@dataclass(frozen=True)
+class ConsolidationRunResult:
+    run_id: UUID
+    tenant_id: str
+    user_id: str
+    started_at: datetime
+    ended_at: datetime
+    items_classified: int
+    counts: ConsolidationActionCounts
+    skills_proposed: int
+    cost_usd: float
+    status: Literal["success", "partial", "failed", "skipped"]
+    error_message: str | None
