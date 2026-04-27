@@ -1,0 +1,17 @@
+{
+  "well_formed_reinforce": "{\"action\": \"REINFORCE\", \"target_index\": 1, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"matches existing fact #1\"}",
+  "well_formed_add": "{\"action\": \"ADD\", \"target_index\": null, \"new_content\": \"works at NewCo as CTO\", \"memory_type\": \"semantic\", \"reasoning\": \"no prior employer fact\"}",
+  "well_formed_update": "{\"action\": \"UPDATE\", \"target_index\": 2, \"new_content\": \"works at NewCo as CTO\", \"memory_type\": \"semantic\", \"reasoning\": \"explicit job change\"}",
+  "well_formed_retract": "{\"action\": \"RETRACT\", \"target_index\": 1, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"user said больше не\"}",
+  "with_preamble": "Here's my analysis:\n\n{\"action\": \"ADD\", \"target_index\": null, \"new_content\": \"likes coffee\", \"memory_type\": \"semantic\", \"reasoning\": \"new preference\"}\n\nDone.",
+  "in_markdown_fence": "```json\n{\"action\": \"REINFORCE\", \"target_index\": 1, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"dup\"}\n```",
+  "malformed_no_json": "I think we should ADD this fact.",
+  "malformed_invalid_json": "{action: REINFORCE, target_index: 1}",
+  "out_of_range_target": "{\"action\": \"REINFORCE\", \"target_index\": 99, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"x\"}",
+  "missing_target_for_reinforce": "{\"action\": \"REINFORCE\", \"target_index\": null, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"x\"}",
+  "missing_new_content_for_add": "{\"action\": \"ADD\", \"target_index\": null, \"new_content\": null, \"memory_type\": \"semantic\", \"reasoning\": \"x\"}",
+  "invalid_action_delete": "{\"action\": \"DELETE\", \"target_index\": 1, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"x\"}",
+  "invalid_action_skip": "{\"action\": \"SKIP\", \"target_index\": null, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"x\"}",
+  "invalid_action_merge": "{\"action\": \"MERGE\", \"target_index\": null, \"new_content\": null, \"memory_type\": null, \"reasoning\": \"x\"}",
+  "invalid_memory_type": "{\"action\": \"ADD\", \"target_index\": null, \"new_content\": \"likes coffee\", \"memory_type\": \"banana\", \"reasoning\": \"x\"}"
+}

@@ -142,12 +142,161 @@ class ActionClassifier:
         except Exception:
             return str(dt)[:10]
 
+    # 4-action enum that the LLM is allowed to emit (no SKIP, no DELETE).
+    _LLM_ACTIONS = {
+        ConsolidationAction.REINFORCE,
+        ConsolidationAction.ADD,
+        ConsolidationAction.UPDATE,
+        ConsolidationAction.RETRACT,
+    }
+
     def parse_response(self, text: str, existing_facts: list[Memory]
                         ) -> ActionDecision | None:
-        """See Task 9 — returns None on parse failure (caller retries)."""
-        raise NotImplementedError("Implemented in Task 9")
+        m = re.search(r"\{.*\}", text, re.DOTALL)
+        if not m:
+            return None
+        try:
+            data: dict[str, Any] = json.loads(m.group(0))
+        except Exception:
+            return None
+
+        action_str = data.get("action")
+        # Only the 4 LLM-emittable actions are valid here. SKIP from the
+        # LLM is treated as a parse error (Stage 1/2 produce SKIP, not LLM).
+        try:
+            action = ConsolidationAction(action_str)
+        except ValueError:
+            return None
+        if action not in self._LLM_ACTIONS:
+            return None
+
+        target_index = data.get("target_index")
+        new_content = data.get("new_content")
+        memory_type_str = data.get("memory_type")
+        reasoning = str(data.get("reasoning") or "").strip()
+
+        # target_index required for REINFORCE / UPDATE / RETRACT
+        target_id: UUID | None = None
+        if action in (ConsolidationAction.REINFORCE,
+                      ConsolidationAction.UPDATE,
+                      ConsolidationAction.RETRACT):
+            if not isinstance(target_index, int):
+                return None
+            if target_index < 1 or target_index > len(existing_facts):
+                return None
+            target_id = existing_facts[target_index - 1].id
+
+        # new_content required for ADD / UPDATE
+        if action in (ConsolidationAction.ADD, ConsolidationAction.UPDATE):
+            if not isinstance(new_content, str) or not new_content.strip():
+                return None
+
+        # memory_type if present
+        memory_type: MemoryType | None = None
+        if memory_type_str:
+            try:
+                memory_type = MemoryType(memory_type_str)
+            except ValueError:
+                return None
+        if action in (ConsolidationAction.ADD, ConsolidationAction.UPDATE):
+            if memory_type is None:
+                return None
+
+        return ActionDecision(
+            action=action, target_id=target_id,
+            new_content=new_content if new_content else None,
+            memory_type=memory_type, reasoning=reasoning,
+            raw_response=text,
+            cascade_route="haiku",  # caller overrides for sonnet route
+        )
 
     async def classify(self, cluster: Cluster, existing_facts: list[Memory]
                         ) -> tuple[ActionDecision, float]:
-        """See Task 9 — full 4-stage pipeline."""
-        raise NotImplementedError("Implemented in Task 9")
+        """4-stage pipeline (see spec §4.6)."""
+        # Stage 1: ExpandedSkipRule
+        rule_skip, rule_reason = self.skip_rule.matches(cluster)
+
+        if rule_skip:
+            # Strong hedges are definitive SKIPs (hypothetical / aspirational
+            # / sarcasm / hearsay) — bypass the verify gate to save the cost.
+            # The verify gate is designed for soft-hedge / low-conf rescue.
+            if "strong_hedge" in rule_reason:
+                return ActionDecision(
+                    action=ConsolidationAction.SKIP, target_id=None,
+                    new_content=None, memory_type=None,
+                    reasoning=rule_reason, raw_response="",
+                    cascade_route="skip_rule",
+                ), 0.0
+            # Stage 2: SkipVerifyGate (rescue or confirm SKIP)
+            if self.skip_verify.needs_verify(cluster):
+                verify_decision, verify_cost, _ = await self.skip_verify.verify(cluster)
+                if verify_decision == "SKIP":
+                    return ActionDecision(
+                        action=ConsolidationAction.SKIP, target_id=None,
+                        new_content=None, memory_type=None,
+                        reasoning=f"verify_gate:{rule_reason}",
+                        raw_response="", cascade_route="verify_gate",
+                    ), verify_cost
+                # CONTENT → fall through to Stage 3 with verify cost carried.
+                accumulated_cost = verify_cost
+            else:
+                # Rule said SKIP, no rescue trigger → trust rule.
+                return ActionDecision(
+                    action=ConsolidationAction.SKIP, target_id=None,
+                    new_content=None, memory_type=None,
+                    reasoning=rule_reason, raw_response="",
+                    cascade_route="skip_rule",
+                ), 0.0
+        else:
+            accumulated_cost = 0.0
+
+        # Stage 3: NegationCascadeRouter
+        has_neg, neg_match = self.negation_router.matches(cluster)
+        target_model = self.escalation_model if has_neg else self.base_model
+        route_tag: Any = "sonnet" if has_neg else "haiku"
+
+        # Stage 4: 4-action LLM call with retry
+        prompt = self.build_prompt(cluster, existing_facts)
+        last_text = ""
+        for attempt in range(2):
+            try:
+                text, usage = await self.o.chat_completion(
+                    model=target_model,
+                    messages=[{"role": "user", "content": prompt}],
+                    max_tokens=400,
+                    temperature=0.0,
+                )
+                accumulated_cost += self._estimate_cost(target_model, usage)
+                last_text = text
+                decision = self.parse_response(text, existing_facts)
+                if decision is not None:
+                    return ActionDecision(
+                        action=decision.action,
+                        target_id=decision.target_id,
+                        new_content=decision.new_content,
+                        memory_type=decision.memory_type,
+                        reasoning=decision.reasoning,
+                        raw_response=decision.raw_response,
+                        cascade_route=route_tag,
+                    ), accumulated_cost
+            except Exception as e:
+                last_text = f"exception: {e}"
+
+        # Both attempts failed → SKIP fallback
+        return ActionDecision(
+            action=ConsolidationAction.SKIP, target_id=None,
+            new_content=None, memory_type=None,
+            reasoning="parse_failed after retries",
+            raw_response=last_text[:1000],
+            cascade_route=route_tag,
+        ), accumulated_cost
+
+    @staticmethod
+    def _estimate_cost(model: str, usage: dict) -> float:
+        # Haiku 4.5: $0.80/M input, $4.00/M output
+        # Sonnet 4.5: $3.00/M input, $15.00/M output
+        if "sonnet" in model.lower():
+            return (usage.get("prompt_tokens", 0) * 3.00
+                    + usage.get("completion_tokens", 0) * 15.00) / 1_000_000
+        return (usage.get("prompt_tokens", 0) * 0.80
+                + usage.get("completion_tokens", 0) * 4.00) / 1_000_000
