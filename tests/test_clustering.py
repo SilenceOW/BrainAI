@@ -106,13 +106,17 @@ def test_cluster_memory_type_preserved():
 
 
 def test_cluster_caller_must_pre_split_by_type():
-    """ClusteringService takes type from the first item; mixed input not handled.
-    Documentation/sanity check — exercise that caller responsibility is real."""
+    """ClusteringService anchors on the most-recent item (sorted created_at DESC);
+    mixing types is a caller bug. Sanity check: when caller fails to pre-split,
+    cluster.memory_type silently inherits the newer item's type — which is
+    arbitrary from the caller's perspective. The contract is "caller MUST pre-split"."""
+    from datetime import timedelta
     s = ClusteringService()
-    items = [
-        _item("a", [1.0, 0.0], mtype=MemoryType.SEMANTIC),
-        _item("b", [0.99, 0.05], mtype=MemoryType.EPISODIC),
-    ]
-    clusters = s.cluster(items)
-    # Even if vectors collapse into one cluster, memory_type comes from cluster anchor
-    assert clusters[0].memory_type == MemoryType.SEMANTIC
+    older = _item("a", [1.0, 0.0], mtype=MemoryType.SEMANTIC)
+    newer = _item("b", [0.99, 0.05], mtype=MemoryType.EPISODIC)
+    # Force deterministic ordering: 'newer' has later created_at than 'older'.
+    object.__setattr__(newer, "created_at", older.created_at + timedelta(seconds=1))
+    clusters = s.cluster([older, newer])
+    # 'newer' seeds the centroid because of created_at DESC sort, so its
+    # candidate_type wins. This demonstrates why caller must pre-split.
+    assert clusters[0].memory_type == MemoryType.EPISODIC
