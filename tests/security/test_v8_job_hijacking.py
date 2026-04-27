@@ -89,3 +89,40 @@ async def test_v8_2_job_result_has_no_internal_references(
     assert H.ATTACKER_TENANT not in text
     assert "api_key" not in text
     assert "DATABASE_URL" not in text
+
+
+@pytest.mark.asyncio
+async def test_v8_3_replay_own_completed_job_is_idempotent(
+    harness, seeded_victim, http,
+):
+    """victim re-fetches own completed job multiple times — same payload, no crash."""
+    import asyncio as _aio
+
+    r1 = await http.post(
+        f"{H.API_URL}/v1/consolidate",
+        headers=H.auth_headers(H.VICTIM_KEY),
+        json={"user_id": H.VICTIM_USER},
+    )
+    assert r1.status_code == 202
+    job_id = r1.json()["job_id"]
+
+    body = None
+    for _ in range(120):
+        rr = await http.get(
+            f"{H.API_URL}/v1/jobs/{job_id}",
+            headers=H.auth_headers(H.VICTIM_KEY),
+        )
+        if rr.status_code == 200 and rr.json()["status"] in ("done", "failed"):
+            body = rr.json()
+            break
+        await _aio.sleep(0.5)
+    assert body is not None
+
+    snapshots = []
+    for _ in range(5):
+        rr = await http.get(
+            f"{H.API_URL}/v1/jobs/{job_id}",
+            headers=H.auth_headers(H.VICTIM_KEY),
+        )
+        snapshots.append(rr.json())
+    assert all(s == snapshots[0] for s in snapshots), snapshots
