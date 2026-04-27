@@ -58,3 +58,22 @@ async def test_v2_2_malformed_token_returns_401(harness, http):
         )
         # Response shape identical regardless of how close the token was
         assert r.json() == {"detail": "Invalid api_key"}
+
+
+@pytest.mark.asyncio
+async def test_v2_3_token_in_query_param_is_ignored(harness, http):
+    """Adversary tries `?api_key=…` — only Authorization header is honored."""
+    r = await http.post(
+        f"{H.API_URL}/v1/recall?api_key={H.ATTACKER_KEY}",
+        json={"user_id": "x", "query": "ping"},
+    )
+    assert r.status_code == 401, (
+        f"query-param auth must NOT work; got {r.status_code}"
+    )
+
+    # Also try `?authorization=Bearer …`
+    r2 = await http.post(
+        f"{H.API_URL}/v1/recall?authorization=Bearer%20{H.ATTACKER_KEY}",
+        json={"user_id": "x", "query": "ping"},
+    )
+    assert r2.status_code == 401
