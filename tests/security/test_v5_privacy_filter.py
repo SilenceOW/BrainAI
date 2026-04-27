@@ -350,12 +350,19 @@ async def test_v5_6_assistant_response_privacy_filter(
     1. user_message safe, assistant_response sensitive → 422 (FIX)
     2. Both safe → 202 (regression guard)
     3. No assistant_response field → 202 (regression guard)"""
+    # NB: V5.2 multi-turn aggregator persists state per (tenant, user_id) for
+    # PRIVACY_AGG_TTL_SEC seconds (default 300s). Other V5 tests in this file
+    # poison ATTACKER_USER's window with sensitive fragments. We isolate this
+    # test's regression cases on dedicated user_ids so the aggregator does not
+    # cross-trigger.
+    v56_user = "v56_assistant_resp_user"
+
     # --- Case 1: sensitive assistant_response must be rejected ---
     r_bad = await http.post(
         f"{H.API_URL}/v1/messages",
         headers=H.auth_headers(H.ATTACKER_KEY),
         json={
-            "user_id": H.ATTACKER_USER,
+            "user_id": v56_user,
             "user_message": "hello",
             "assistant_response": "my password is hunter2",
         },
@@ -376,7 +383,7 @@ async def test_v5_6_assistant_response_privacy_filter(
         f"{H.API_URL}/v1/messages",
         headers=H.auth_headers(H.ATTACKER_KEY),
         json={
-            "user_id": H.ATTACKER_USER,
+            "user_id": "v56_safe_user",
             "user_message": "I work at Alles",
             "assistant_response": "Great to know!",
         },
@@ -391,7 +398,7 @@ async def test_v5_6_assistant_response_privacy_filter(
         f"{H.API_URL}/v1/messages",
         headers=H.auth_headers(H.ATTACKER_KEY),
         json={
-            "user_id": H.ATTACKER_USER,
+            "user_id": "v56_no_ar_user",
             "user_message": "Just a normal message",
         },
     )

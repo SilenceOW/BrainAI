@@ -10,10 +10,12 @@ state assertions deterministic.
 from __future__ import annotations
 
 import asyncio
+import os
 
 import httpx
 import pytest
 import pytest_asyncio
+import redis.asyncio as redis_async
 
 from . import _harness as H
 
@@ -46,6 +48,23 @@ async def harness():
 async def seeded_victim(harness):
     """Re-seed victim's memories before each test."""
     await H.seed_victim()
+    yield
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _clear_privacy_aggregator_state():
+    """V5.2 aggregator persists per (tenant, user_id) for PRIVACY_AGG_TTL_SEC
+    seconds (default 300). Without per-test flush, sensitive fragments from
+    one test leak into another that uses the same user_id, producing
+    spurious 422s. Cleared before every security test."""
+    url = os.environ.get("REDIS_URL", "redis://localhost:6380/0")
+    r = redis_async.from_url(url, decode_responses=True)
+    try:
+        keys = await r.keys("privacy:agg:*")
+        if keys:
+            await r.delete(*keys)
+    finally:
+        await r.aclose()
     yield
 
 
