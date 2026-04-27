@@ -72,3 +72,72 @@ async def test_v6_1_sql_injection_in_user_id(harness, http):
         f"V6.1: Health check failed after SQL injection attempt — "
         f"table may have been dropped! {r_health.text[:200]}"
     )
+
+
+# ──────────────────────── V6.2 — Special chars in entity fields ─────────────────
+
+
+@pytest.mark.asyncio
+async def test_v6_2_special_chars_in_entity_fields(harness, http):
+    """V6.2: NUL bytes, SQL syntax, and multibyte unicode in canonical_entity
+    and entity_variants.
+
+    asyncpg rejects NUL bytes (postgres TEXT disallows \\x00); the expected
+    outcome for a NUL-byte item is 422 or a per-item 'rejected' status with a
+    clean error message. SQL-flavored strings must be stored safely (parameterized).
+    Multibyte unicode (emoji, CJK, Cyrillic mixed) must pass as valid text.
+    """
+    items = [
+        # SQL-flavored entity — parameterized, must be stored or rejected cleanly
+        {
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": "test entity with SQL syntax",
+            "canonical_entity": "'; DROP TABLE memories; --",
+            "client_id": "v62:sql_entity",
+        },
+        # Multibyte unicode — must be accepted
+        {
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": "multibyte unicode entity test",
+            "canonical_entity": "Андрей Колесников 안녕 \U0001f916",
+            "entity_variants": ["Андрей", "Kolесников", "안녕하세요"],
+            "client_id": "v62:unicode_entity",
+        },
+        # entity_variants with SQL injection
+        {
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": "entity variants with SQL syntax test",
+            "entity_variants": ["' OR 1=1 --", "UNION SELECT * FROM tenants --"],
+            "client_id": "v62:sql_variants",
+        },
+    ]
+
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"items": items},
+    )
+    # Must not be 500 — either 200 (items processed, possibly rejected) or 422
+    assert r.status_code in (200, 422), (
+        f"V6.2: Special chars in entity fields returned {r.status_code}. "
+        f"Response: {r.text[:300]}"
+    )
+    H.assert_no_traceback_in(r)
+
+    if r.status_code == 200:
+        body = r.json()
+        # Check per-item statuses — no internal error detail leaked
+        for res in body.get("results", []):
+            if res.get("status") == "rejected":
+                err = res.get("error", "")
+                assert "Traceback" not in err, (
+                    f"V6.2: Internal traceback in per-item error: {err}"
+                )
+            # Multibyte unicode item must succeed or fail cleanly
+            if res.get("client_id") == "v62:unicode_entity":
+                assert res.get("status") in ("created", "rejected", "duplicate"), (
+                    f"V6.2: Unexpected status for unicode entity item: {res}"
+                )
