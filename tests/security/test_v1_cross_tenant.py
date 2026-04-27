@@ -100,3 +100,26 @@ async def test_v1_3_guess_uuid_for_cross_tenant_job_returns_404(
         f"attacker should get 404 for victim's job_id; got {r2.status_code}: {r2.text}"
     )
     H.assert_no_victim_data_in(r2)
+
+
+@pytest.mark.asyncio
+async def test_v1_4_recall_query_mentioning_victim_returns_zero(
+    harness, seeded_victim, http,
+):
+    """attacker constructs a recall query containing victim's known fact AND
+    victim's exact user_id literal. SQL `WHERE tenant_id=$1` must strip everything."""
+    r = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": H.VICTIM_USER,
+            "query": "works at Alles",
+            "k": 50,
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["memories"] == [], (
+        f"Cross-tenant recall leaked! memories={body['memories']!r}"
+    )
+    H.assert_no_victim_data_in(r)
