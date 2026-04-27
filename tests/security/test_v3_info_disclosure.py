@@ -167,3 +167,53 @@ async def test_v3_3_openapi_exposure_known_state(harness, http):
         assert "site-packages" not in schema_text, (
             "site-packages path in OpenAPI schema!"
         )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# V3.4 — /v1/health does not leak version numbers
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v3_4_health_endpoint_no_version_leak(harness, http):
+    """Verify-only: /v1/health response must not contain version strings.
+
+    Current implementation returns:
+      {"status": "ok/degraded", "components": {"postgres": "ok", "redis": "ok", ...}}
+
+    Component values are only "ok", "not connected", or "error: <exception message>".
+    None of these paths should emit version strings like "1.2.3" or "asyncpg 0.29".
+
+    The health.py route uses f"error: {e}" for exception messages. If asyncpg
+    or postgres embed version info in their exception __str__, this would leak.
+    The test catches that case explicitly.
+    """
+    import re
+
+    r = await http.get(f"{H.API_URL}/v1/health")
+    assert r.status_code == 200, f"Health check failed: {r.status_code} {r.text}"
+
+    body = r.text
+
+    # No X.Y.Z version strings should appear in the response body
+    version_3part = re.compile(r"\d+\.\d+\.\d+")
+    matches_3 = version_3part.findall(body)
+    assert not matches_3, (
+        f"Three-part version string(s) found in /v1/health: {matches_3!r}\n"
+        f"Full response: {body}"
+    )
+
+    # No X.Y (two-part) version strings (e.g. "asyncpg 0.29", "Python 3.11")
+    version_2part = re.compile(r"\b\d+\.\d+\b")
+    matches_2 = version_2part.findall(body)
+    assert not matches_2, (
+        f"Two-part version string(s) found in /v1/health: {matches_2!r}\n"
+        f"Full response: {body}"
+    )
+
+    # Verify expected response structure
+    data = r.json()
+    assert "status" in data, f"Missing 'status' key in health response: {data!r}"
+    assert data["status"] in ("ok", "degraded"), (
+        f"Unexpected status value: {data['status']!r}"
+    )
