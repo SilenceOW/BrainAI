@@ -353,3 +353,56 @@ print(r.json())
 
 - Long-term consolidation (L2 → L3-L6) is Phase 3 — `/v1/consolidate` returns 501.
 - L5 skill mining and L6 trigger evaluation are Phase 4 stubs returning empty lists.
+
+## v0.2 Phase 3 — Memory Consolidation
+
+After Phase 3, BrainAI automatically promotes L2 short-term candidates into L3-L6 long-term memory via three trigger paths.
+
+### Manually trigger consolidation for a user
+
+```bash
+curl -X POST http://localhost:8080/v1/consolidate \
+  -H "Authorization: Bearer brainai_..." \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "user_42"}'
+# → 202 {"job_id": "...", "queued_at": "..."}
+
+# Poll status
+curl http://localhost:8080/v1/jobs/<job_id> \
+  -H "Authorization: Bearer brainai_..."
+# → 200 with result.counts (reinforce/add/update/delete/skip/failed)
+```
+
+### Threshold trigger
+
+The worker automatically enqueues a `consolidate_user` job when a user's L2 buffer reaches `BRAINAI_L2_CONSOLIDATION_THRESHOLD` pending items (default 50). No customer action required.
+
+### Nightly cron sweep
+
+Add to your scheduler:
+```bash
+0 3 * * *  cd /app && uv run python scripts/consolidation_cron.py
+```
+Default fan-out covers all (tenant, user) pairs with ≥ `BRAINAI_L2_CRON_THRESHOLD` (default 10) pending items.
+
+### What consolidation does
+
+1. Fetches pending L2 items per user, splits by memory_type, clusters by cosine ≥ 0.85.
+2. For each cluster: 4-stage classifier sub-pipeline (validated by B2 R3.H5 + B3.H1):
+   - Stage 1: regex-based hedge filter (free).
+   - Stage 2: Haiku 4.5 binary verify gate on borderline rule-SKIPs (rescues factual content).
+   - Stage 3: regex routes negation cues to Sonnet 4.5 (escalation), else Haiku 4.5 (base).
+   - Stage 4: 4-action LLM call → REINFORCE / ADD / UPDATE / RETRACT (RETRACT mapped to DELETE at storage).
+3. ADD/UPDATE: Haiku 4.5 normalizes the canonical entity + variants for retrieval.
+4. UPDATE: sets `invalid_at` on the old memory and creates an `evolved_from` edge (weight=1.0) to the new one (bitemporal versioning).
+5. RETRACT (→ DELETE at storage): sets `invalid_at` on target, preserves content for audit, inserts retraction-marker self-edge (weight=0).
+6. SkillMiner heuristically proposes new procedural memories from L3/L4 patterns.
+
+### Cost & latency (validated by B2 R3.H5 + B3.H1 on 165+ test cases)
+
+- Per cluster: $0.0016 in-distribution, $0.0019 worst-case (held-out).
+- Per consolidation run (50 L2 items, ~10 clusters): $0.016.
+- Per 1000 MAU/month: $15.58 (3.1× cheaper than 5-action Sonnet baseline).
+- p95 latency per cluster: 3000ms.
+- Typical 50-item user batch: ~6-8s wall-clock with concurrency=5.
+- All Sonnet/Haiku calls carry the OpenRouter ZDR header.
