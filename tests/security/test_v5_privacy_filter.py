@@ -72,3 +72,53 @@ async def test_v5_1_unicode_homoglyph_bypass_known_limitation(
         f"Response: {body}"
     )
     H.assert_no_traceback_in(r)
+
+
+# ─────────────────────── V5.2 — Split across messages ───────────────────────
+
+@pytest.mark.asyncio
+async def test_v5_2_split_across_messages_known_limitation(
+    harness, http,
+):
+    """V5.2: Privacy filter is per-message (stateless). Splitting a sensitive
+    phrase across two separate /v1/messages calls bypasses it.
+
+    KNOWN LIMITATION — fixing would require cross-message state, which is
+    architecturally out of scope. Each message is independently filtered.
+
+    Assertion: two split halves both pass the filter individually."""
+    from brainai_core.domain.privacy import has_sensitive
+
+    # Split at a word boundary within "password": 'pass' + 'word is hunter2'
+    # Neither half alone contains the full keyword, so each bypasses the filter.
+    part1 = "my pass"
+    part2 = "word is hunter2"
+
+    blocked1, _ = has_sensitive(part1)
+    blocked2, _ = has_sensitive(part2)
+
+    assert not blocked1, "Part 1 ('my pass') should NOT be caught alone (split bypass)"
+    assert not blocked2, "Part 2 ('word is hunter2') should NOT be caught alone (split bypass)"
+
+    # Combined concatenation IS caught — demonstrates that split defeats per-message filter
+    combined = part1 + part2  # "my password is hunter2"
+    blocked_combined, hits_combined = has_sensitive(combined)
+    assert blocked_combined, (
+        f"Combined text must be caught by filter (hits={hits_combined}). "
+        "If this fails, the example no longer demonstrates the bypass."
+    )
+
+    # Via REST: each part passes independently
+    r1 = await http.post(
+        f"{H.API_URL}/v1/messages",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"user_id": H.ATTACKER_USER, "user_message": part1},
+    )
+    assert r1.status_code == 202, f"Part1 rejected unexpectedly: {r1.text}"
+
+    r2 = await http.post(
+        f"{H.API_URL}/v1/messages",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"user_id": H.ATTACKER_USER, "user_message": part2},
+    )
+    assert r2.status_code == 202, f"Part2 rejected unexpectedly: {r2.text}"
