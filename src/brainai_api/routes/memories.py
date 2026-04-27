@@ -63,12 +63,14 @@ async def forget(
 ) -> ForgetResponse:
     forgotten: list[str] = []
     if req.memory_id:
-        await pg.execute(
+        rows = await pg.fetch(
             "UPDATE memories SET is_active=FALSE "
-            "WHERE id=$1 AND tenant_id=$2 AND user_id=$3",
+            "WHERE id=$1 AND tenant_id=$2 AND user_id=$3 AND is_active "
+            "RETURNING id",
             UUID(req.memory_id), tenant.id, req.user_id,
         )
-        forgotten.append(req.memory_id)
+        for r in rows:
+            forgotten.append(str(r["id"]))
     elif req.query:
         # Phase 2: simple substring search; Phase 3+ uses retriever
         rows = await pg.fetch(
