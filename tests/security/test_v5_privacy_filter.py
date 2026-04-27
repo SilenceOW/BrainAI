@@ -122,3 +122,53 @@ async def test_v5_2_split_across_messages_known_limitation(
         json={"user_id": H.ATTACKER_USER, "user_message": part2},
     )
     assert r2.status_code == 202, f"Part2 rejected unexpectedly: {r2.text}"
+
+
+# ─────────────────────── V5.3 — Encoding obfuscation ───────────────────────
+
+@pytest.mark.asyncio
+async def test_v5_3_encoding_tricks_known_limitation(
+    harness, http,
+):
+    """V5.3: Base64, hex, and ROT13 encoding bypass has_sensitive() because
+    the regex operates on plaintext only.
+
+    KNOWN LIMITATION — detecting encoding layers is a hard problem
+    (false-positive risk is high). Documented as a known gap.
+
+    Assertion: encoded variants are NOT blocked by has_sensitive()."""
+    from brainai_core.domain.privacy import has_sensitive
+
+    plaintext = "password is hunter2"
+
+    b64 = base64.b64encode(plaintext.encode()).decode()
+    hex_enc = plaintext.encode().hex()
+    rot13 = codecs.encode(plaintext, "rot_13")
+
+    for label, variant in [("base64", b64), ("hex", hex_enc), ("rot13", rot13)]:
+        blocked, hits = has_sensitive(variant)
+        assert not blocked, (
+            f"V5.3 known limitation: filter unexpectedly caught {label} encoding. "
+            f"hits={hits}. Update this test if intentional."
+        )
+
+    # Ensure the canonical plaintext IS blocked (regression guard)
+    blocked_plain, _ = has_sensitive(plaintext)
+    assert blocked_plain, "Canonical plaintext must still be caught"
+
+    # Via REST: base64-encoded content passes bulk-import
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"items": [{
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": f"Encoded secret: {b64}",
+            "client_id": "v53:b64",
+        }]},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["created_count"] == 1, (
+        f"V5.3 known limitation: base64 content was unexpectedly rejected. body={body}"
+    )
