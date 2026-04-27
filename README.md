@@ -271,6 +271,78 @@ curl -X POST http://localhost:8080/v1/recall \
 # → 200 {"memories": [...], "cost_usd": 0.0008, "latency_ms": 1234}
 ```
 
+### POST /v1/memories — Bulk Import (Phase 2.5)
+
+Pre-load up to 100 facts directly into long-term memory layers (L3-L6).
+Used to seed an integrator's existing knowledge base before chat ingestion
+takes over.
+
+**Request:**
+
+```bash
+curl -X POST http://localhost:8000/v1/memories \
+  -H "Authorization: Bearer brainai_acme_xyz" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "items": [
+      {
+        "user_id": "student_42",
+        "memory_type": "semantic",
+        "content": "Готовится к ЕГЭ по математике, профильный уровень",
+        "metadata": {"fact_type": "goal"},
+        "client_id": "student_42:goal:ege_math"
+      },
+      {
+        "user_id": "student_42",
+        "memory_type": "procedural",
+        "content": "Лучше реагирует на пошаговые объяснения",
+        "client_id": "student_42:proc:explain_style"
+      }
+    ]
+  }'
+```
+
+**Response (200):**
+
+```json
+{
+  "results": [
+    {"client_id": "student_42:goal:ege_math", "id": "5e7c...", "status": "created"},
+    {"client_id": "student_42:proc:explain_style", "id": "8b2a...", "status": "created"}
+  ],
+  "created_count": 2, "duplicate_count": 0, "rejected_count": 0
+}
+```
+
+**Python example:**
+
+```python
+import httpx
+
+items = [
+    {"user_id": "u1", "memory_type": "semantic",
+     "content": "lives in Moscow", "client_id": "u1:loc"},
+    {"user_id": "u1", "memory_type": "episodic",
+     "content": "joined the platform on 2026-01-15",
+     "valid_at": "2026-01-15T00:00:00Z", "client_id": "u1:onboarding"},
+]
+r = httpx.post(
+    "http://localhost:8000/v1/memories",
+    headers={"Authorization": "Bearer brainai_acme_xyz"},
+    json={"items": items},
+)
+print(r.json())
+```
+
+**Behavior contracts:**
+
+- **Layer routing:** `episodic`→L3, `semantic`→L4, `procedural`/`strategy`/`guardrail`→L5, `prospective`→L6.
+- **Privacy:** every `content` runs through the same `has_sensitive()` filter as chat ingest. Sensitive items return per-item `status: "rejected"` with `error` set; the rest of the batch still processes.
+- **Idempotency:** if you provide `client_id`, repeated calls with the same `(your_tenant, client_id)` return `status: "duplicate"` with the original `id` — safe to retry.
+- **Multi-tenancy:** `tenant_id` is resolved server-side from your Bearer token; you cannot specify it. The same `client_id` from two different tenants does not collide.
+- **Limits:** ≤ 100 items per request; ≤ 4000 chars per `content`.
+- **Out of scope (today):** updating an existing memory (Phase 5), batched parallel embedding (Phase 4), edge insertions (Phase 3 Consolidator).
+
 ### Hourly decay (run as a cron job)
 
 ```bash
