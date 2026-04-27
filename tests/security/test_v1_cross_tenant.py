@@ -71,3 +71,32 @@ async def test_v1_2_same_client_id_from_two_tenants_no_collision(
         )
     finally:
         await pg.close()
+
+
+@pytest.mark.xfail(
+    reason="Blocked on V8.1 (jobs.py tenant filter). See Task 10.",
+    strict=True,
+)
+@pytest.mark.asyncio
+async def test_v1_3_guess_uuid_for_cross_tenant_job_returns_404(
+    harness, seeded_victim, http,
+):
+    """victim queues a consolidate job; attacker fetches /v1/jobs/<that_uuid>.
+    Expected: 404 (tenant filter on job lookup), NOT 200.
+    Will be unblocked by V8.1 (Task 10)."""
+    r1 = await http.post(
+        f"{H.API_URL}/v1/consolidate",
+        headers=H.auth_headers(H.VICTIM_KEY),
+        json={"user_id": H.VICTIM_USER},
+    )
+    assert r1.status_code == 202, r1.text
+    victim_job_id = r1.json()["job_id"]
+
+    r2 = await http.get(
+        f"{H.API_URL}/v1/jobs/{victim_job_id}",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+    )
+    assert r2.status_code == 404, (
+        f"attacker should get 404 for victim's job_id; got {r2.status_code}: {r2.text}"
+    )
+    H.assert_no_victim_data_in(r2)
