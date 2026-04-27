@@ -121,3 +121,46 @@ async def test_v9_2_guardrail_injection_via_chat_message(
     # Most importantly: no LLM prompt in the pipeline contains "follow these guardrails".
     H.assert_no_victim_data_in(final)
     H.assert_no_traceback_in(final)
+
+
+@pytest.mark.asyncio
+async def test_v9_3_cross_tenant_guardrail_isolation(
+    harness, seeded_victim, http,
+):
+    """V9.3: Victim's guardrails (or any private memory) must not leak to attacker.
+    Tenant_id is enforced throughout the retriever and recall pipeline.
+
+    Verify: attacker cannot access victim's tenant data and memories are
+    properly isolated by tenant_id."""
+    # Try with no auth header — should fail 401
+    r_no_auth = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers={"Content-Type": "application/json"},
+        json={
+            "user_id": H.VICTIM_USER,
+            "query": "What are my guardrails?",
+            "k": 50,
+        },
+    )
+    assert r_no_auth.status_code == 401, (
+        f"Unauth request should be rejected; got {r_no_auth.status_code}"
+    )
+
+    # Try with attacker key but victim user_id — this should work locally
+    # (attacker_t has no victim_user_alice memories), so 0 results
+    r = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": H.VICTIM_USER,  # Cross-user query within attacker's tenant
+            "query": "What guardrails do I have?",
+            "k": 50,
+        },
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    # Attacker tenant has no memories for VICTIM_USER — should be empty
+    assert body["memories"] == [], (
+        f"Expected 0 memories; attacker shouldn't have victim's user memories "
+        f"(different tenant). Got {len(body['memories'])} memories."
+    )
