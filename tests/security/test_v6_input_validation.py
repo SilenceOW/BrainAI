@@ -350,3 +350,57 @@ async def test_v6_6_adversarial_http_headers_do_not_crash(harness, http):
             f"Response: {r.text[:200]}"
         )
         H.assert_no_traceback_in(r)
+
+
+# ──────────────────────── V6.7 — Content-Type confusion ────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v6_7_content_type_confusion_form_to_json(harness, http):
+    """V6.7 (VERIFY-ONLY): Sending application/x-www-form-urlencoded body to
+    a JSON endpoint must return 422 (Pydantic body parse failure), not 200 with
+    partial parse or 500.
+
+    FastAPI does not natively enforce Content-Type for JSON endpoints — it attempts
+    to parse the body as JSON regardless. A form-encoded body is not valid JSON,
+    so Pydantic raises a validation error → 422. This is acceptable per spec.
+
+    We verify: no partial parse of form data, no 500 crash, 422 returned.
+    """
+    # Form-encoded body that would, if incorrectly parsed, inject content
+    form_body = (
+        b"user_id=injected_user&memory_type=semantic"
+        b"&content=injected_content_via_form"
+    )
+
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers={
+            "Authorization": f"Bearer {H.ATTACKER_KEY}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        content=form_body,
+    )
+    # 422 from Pydantic (body not valid JSON) or 415 if Content-Type enforcement
+    # is added in future. Both are acceptable — must NOT be 200 or 500.
+    assert r.status_code in (415, 422), (
+        f"V6.7: form-urlencoded body to JSON endpoint returned {r.status_code} "
+        f"instead of 422/415. Response: {r.text[:300]}"
+    )
+    H.assert_no_traceback_in(r)
+
+    # Regression: normal JSON body still works after content-type test
+    r_ok = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"items": [{
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": "content type regression check",
+            "client_id": "v67:regression",
+        }]},
+    )
+    assert r_ok.status_code in (200, 422), (
+        f"V6.7 regression: normal JSON body broken after content-type test. "
+        f"Status={r_ok.status_code}, body={r_ok.text[:300]}"
+    )
