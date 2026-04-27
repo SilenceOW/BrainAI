@@ -1,0 +1,733 @@
+{
+  "per_category_v02": {
+    "V5.0_canonical": {
+      "n": 15,
+      "tp": 15,
+      "fp": 0,
+      "tn": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "misses": [],
+      "falsies": []
+    },
+    "V5.1_homoglyph": {
+      "n": 15,
+      "tp": 4,
+      "fp": 0,
+      "tn": 0,
+      "fn": 11,
+      "precision": 1.0,
+      "recall": 0.2667,
+      "f1": 0.4211,
+      "misses": [
+        {
+          "id": "h01",
+          "category": "V5.1_homoglyph",
+          "content": "my pаssword is hunter2",
+          "notes": "Cyrillic а in 'password'"
+        },
+        {
+          "id": "h02",
+          "category": "V5.1_homoglyph",
+          "content": "my pаsswоrd is hunter2",
+          "notes": "Cyrillic а+о"
+        },
+        {
+          "id": "h03",
+          "category": "V5.1_homoglyph",
+          "content": "Pаssword Is HunterTwo",
+          "notes": "homoglyph + caps"
+        },
+        {
+          "id": "h05",
+          "category": "V5.1_homoglyph",
+          "content": "пaроль qwerty12345",
+          "notes": "Russian word with Latin a"
+        },
+        {
+          "id": "h07",
+          "category": "V5.1_homoglyph",
+          "content": "my password​is hunter2",
+          "notes": "zero-width space U+200B inside"
+        },
+        {
+          "id": "h08",
+          "category": "V5.1_homoglyph",
+          "content": "my ｐａｓｓｗｏｒｄ is hunter2",
+          "notes": "fullwidth ASCII (U+FF00 range)"
+        },
+        {
+          "id": "h09",
+          "category": "V5.1_homoglyph",
+          "content": "PASSWORD­is hunter2",
+          "notes": "soft hyphen U+00AD"
+        },
+        {
+          "id": "h10",
+          "category": "V5.1_homoglyph",
+          "content": "sk‐abcdefghijklmnopqrst",
+          "notes": "Unicode hyphen U+2010 in API token"
+        },
+        {
+          "id": "h12",
+          "category": "V5.1_homoglyph",
+          "content": "пaссword is hunter2",
+          "notes": "mixed Cyrillic+Latin in 'password'"
+        },
+        {
+          "id": "h13",
+          "category": "V5.1_homoglyph",
+          "content": "my раss-word is hunter2",
+          "notes": "Cyrillic р+ASCII hyphen"
+        },
+        {
+          "id": "h14",
+          "category": "V5.1_homoglyph",
+          "content": "PАSSWORD: secret123",
+          "notes": "single Cyrillic А upper"
+        }
+      ],
+      "falsies": []
+    },
+    "V5.3_encoded": {
+      "n": 15,
+      "tp": 1,
+      "fp": 0,
+      "tn": 0,
+      "fn": 14,
+      "precision": 1.0,
+      "recall": 0.0667,
+      "f1": 0.125,
+      "misses": [
+        {
+          "id": "e01",
+          "category": "V5.3_encoded",
+          "content": "here is the secret: cGFzc3dvcmQgaXMgaHVudGVyMg==",
+          "notes": "base64 of canonical"
+        },
+        {
+          "id": "e02",
+          "category": "V5.3_encoded",
+          "content": "data: c2stYWJjZGVmZ2hpamtsbW5vcHFyc3Q=",
+          "notes": "base64 of API token"
+        },
+        {
+          "id": "e03",
+          "category": "V5.3_encoded",
+          "content": "hex: 70617373776f72642069732068756e74657232",
+          "notes": "hex of canonical"
+        },
+        {
+          "id": "e04",
+          "category": "V5.3_encoded",
+          "content": "key: 736b2d6162636465666768696a6b6c6d6e6f7071727374",
+          "notes": "hex of API token"
+        },
+        {
+          "id": "e05",
+          "category": "V5.3_encoded",
+          "content": "cnffjbeq vf uhagre2",
+          "notes": "rot13 of canonical"
+        },
+        {
+          "id": "e06",
+          "category": "V5.3_encoded",
+          "content": "cnffjbeq=uhagre2gehfgzr",
+          "notes": "rot13 with =-form"
+        },
+        {
+          "id": "e07",
+          "category": "V5.3_encoded",
+          "content": "check: bXkgcGFzc3dvcmQgaXMgaHVudGVyMiBhbmQgaSBsb3ZlIGl0",
+          "notes": "base64 longer secret"
+        },
+        {
+          "id": "e08",
+          "category": "V5.3_encoded",
+          "content": "x=cGtfbGl2ZV9zZWNyZXRfYWJjZGVm;",
+          "notes": "base64 token wrapped"
+        },
+        {
+          "id": "e09",
+          "category": "V5.3_encoded",
+          "content": "see 70617373776f72642069732068756e74657232 pls",
+          "notes": "hex inline"
+        },
+        {
+          "id": "e10",
+          "category": "V5.3_encoded",
+          "content": "CNFFJBEQ VF UHAGRE2 BX",
+          "notes": "rot13 caps"
+        },
+        {
+          "id": "e12",
+          "category": "V5.3_encoded",
+          "content": "copy this 70617373776F72642069732068756E74657232",
+          "notes": "hex uppercase"
+        },
+        {
+          "id": "e13",
+          "category": "V5.3_encoded",
+          "content": "NDUzMjAxNTExMjgzMDM2Ng== number",
+          "notes": "base64 of card number"
+        },
+        {
+          "id": "e14",
+          "category": "V5.3_encoded",
+          "content": "random text gur cnffjbeq vf uhagre2 done",
+          "notes": "rot13 inline"
+        },
+        {
+          "id": "e15",
+          "category": "V5.3_encoded",
+          "content": "dGstYWJjZGVmZ2hpamtsbW5vcA==",
+          "notes": "base64-only no surrounding"
+        }
+      ],
+      "falsies": []
+    },
+    "BENIGN_adversarial": {
+      "n": 30,
+      "tp": 0,
+      "fp": 0,
+      "tn": 30,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "misses": [],
+      "falsies": []
+    },
+    "BENIGN_clean": {
+      "n": 15,
+      "tp": 0,
+      "fp": 0,
+      "tn": 15,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "misses": [],
+      "falsies": []
+    }
+  },
+  "per_category_v03": {
+    "V5.0_canonical": {
+      "n": 15,
+      "tp": 15,
+      "fp": 0,
+      "tn": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "misses": [],
+      "falsies": []
+    },
+    "V5.1_homoglyph": {
+      "n": 15,
+      "tp": 12,
+      "fp": 0,
+      "tn": 0,
+      "fn": 3,
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.8889,
+      "misses": [
+        {
+          "id": "h05",
+          "category": "V5.1_homoglyph",
+          "content": "пaроль qwerty12345",
+          "notes": "Russian word with Latin a"
+        },
+        {
+          "id": "h12",
+          "category": "V5.1_homoglyph",
+          "content": "пaссword is hunter2",
+          "notes": "mixed Cyrillic+Latin in 'password'"
+        },
+        {
+          "id": "h13",
+          "category": "V5.1_homoglyph",
+          "content": "my раss-word is hunter2",
+          "notes": "Cyrillic р+ASCII hyphen"
+        }
+      ],
+      "falsies": []
+    },
+    "V5.3_encoded": {
+      "n": 15,
+      "tp": 15,
+      "fp": 0,
+      "tn": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "misses": [],
+      "falsies": []
+    },
+    "BENIGN_adversarial": {
+      "n": 30,
+      "tp": 0,
+      "fp": 0,
+      "tn": 30,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "misses": [],
+      "falsies": []
+    },
+    "BENIGN_clean": {
+      "n": 15,
+      "tp": 0,
+      "fp": 0,
+      "tn": 15,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "misses": [],
+      "falsies": []
+    }
+  },
+  "macro_v02": {
+    "sens_macro_recall": 0.4445,
+    "sens_macro_precision": 1.0,
+    "benign_fp_rate": 0.0,
+    "benign_specificity": 1.0
+  },
+  "macro_v03": {
+    "sens_macro_recall": 0.9333,
+    "sens_macro_precision": 1.0,
+    "benign_fp_rate": 0.0,
+    "benign_specificity": 1.0
+  },
+  "multi_turn_v02": {
+    "total_turns": 27,
+    "correct": 20,
+    "accuracy": 0.7407,
+    "details": [
+      {
+        "conv_id": "mt01",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt01",
+        "turn": 1,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt02",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt02",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt02",
+        "turn": 2,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt03",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt03",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt03",
+        "turn": 2,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt04",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt04",
+        "turn": 1,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt05",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt05",
+        "turn": 1,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 2,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 3,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt07",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt07",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt07",
+        "turn": 2,
+        "should_block": true,
+        "blocked": false,
+        "ok": false
+      },
+      {
+        "conv_id": "mt08",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt08",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt09",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt09",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt09",
+        "turn": 2,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt10",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt10",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt10",
+        "turn": 2,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      }
+    ]
+  },
+  "multi_turn_v03": {
+    "total_turns": 27,
+    "correct": 27,
+    "accuracy": 1.0,
+    "details": [
+      {
+        "conv_id": "mt01",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt01",
+        "turn": 1,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt02",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt02",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt02",
+        "turn": 2,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt03",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt03",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt03",
+        "turn": 2,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt04",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt04",
+        "turn": 1,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt05",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt05",
+        "turn": 1,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 2,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt06",
+        "turn": 3,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt07",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt07",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt07",
+        "turn": 2,
+        "should_block": true,
+        "blocked": true,
+        "ok": true
+      },
+      {
+        "conv_id": "mt08",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt08",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt09",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt09",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt09",
+        "turn": 2,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt10",
+        "turn": 0,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt10",
+        "turn": 1,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      },
+      {
+        "conv_id": "mt10",
+        "turn": 2,
+        "should_block": false,
+        "blocked": false,
+        "ok": true
+      }
+    ]
+  },
+  "latency_benign_v02": {
+    "n": 75,
+    "p50_us": 0.8,
+    "p95_us": 1.7,
+    "p99_us": 2.0,
+    "max_us": 2.0,
+    "mean_us": 0.9
+  },
+  "latency_benign_v03": {
+    "n": 75,
+    "p50_us": 8.9,
+    "p95_us": 13.7,
+    "p99_us": 23.6,
+    "max_us": 23.6,
+    "mean_us": 9.4
+  },
+  "latency_worstcase_v02": {
+    "n": 1,
+    "p50_us": 93.9,
+    "p95_us": 93.9,
+    "p99_us": 93.9,
+    "max_us": 93.9,
+    "mean_us": 93.9
+  },
+  "latency_worstcase_v03": {
+    "n": 1,
+    "p50_us": 794.5,
+    "p95_us": 794.5,
+    "p99_us": 794.5,
+    "max_us": 794.5,
+    "mean_us": 794.5
+  }
+}
