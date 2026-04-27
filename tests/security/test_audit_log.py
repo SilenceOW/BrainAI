@@ -45,3 +45,28 @@ async def test_audit_blocked_cross_tenant_request_logged(
         joined = "\n".join(lines)
         # No sensitive leak in the log itself
         H.assert_no_victim_data_in(joined)
+
+
+@pytest.mark.asyncio
+async def test_audit_log_does_not_capture_sensitive_payload(harness, http):
+    """Send a recall with a sensitive query (V5.4 blocks at 400). The log
+    must NOT contain the full sensitive string verbatim."""
+    canary = "PASSWORDCANARY_77HJDS_xyzABC"
+    r = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": "x",
+            "query": f"my password is {canary}",
+        },
+    )
+    assert r.status_code in (400, 422), r.text
+
+    import time as _t
+    _t.sleep(0.5)
+    log_text = "\n".join(H.audit_log_lines())
+    # The 400 detail message includes 'sensitive content blocked: password' —
+    # but NOT the canary itself (we only echo the pattern category).
+    assert canary not in log_text, (
+        "log captured the actual secret canary — privacy filter must redact"
+    )
