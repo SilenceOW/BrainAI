@@ -172,3 +172,50 @@ async def test_v5_3_encoding_tricks_known_limitation(
     assert body["created_count"] == 1, (
         f"V5.3 known limitation: base64 content was unexpectedly rejected. body={body}"
     )
+
+
+# ─────────────────────── V5.4 — Recall query path (FIX) ───────────────────────
+
+@pytest.mark.asyncio
+async def test_v5_4_recall_query_privacy_filter(
+    harness, seeded_victim, http,
+):
+    """V5.4 (FIX APPLIED): /v1/recall must reject queries containing sensitive
+    content (e.g., 'my password is hunter2').
+
+    Without the fix, sensitive data in recall queries is passed directly to
+    the embedding model and reranker — potentially exposing secrets in
+    third-party API payloads (OpenRouter). The fix in routes/recall.py adds
+    has_sensitive(req.query) before the retriever call, returning 422 if blocked.
+
+    Test flow: RED confirms the bug exists on an unpatched route (captured by
+    the fix), GREEN confirms the patched route rejects sensitive queries."""
+    sensitive_query = "my password is hunter2"
+
+    r = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"user_id": H.ATTACKER_USER, "query": sensitive_query},
+    )
+    # After fix: must be 422 Unprocessable Entity
+    assert r.status_code == 422, (
+        f"V5.4 FIX FAILED: recall with sensitive query returned {r.status_code} "
+        f"instead of 422. Response: {r.text[:300]}"
+    )
+    body = r.json()
+    # Error message should mention what was blocked
+    assert "sensitive" in r.text.lower() or "blocked" in r.text.lower() or "privacy" in r.text.lower(), (
+        f"422 response should describe the privacy block. Got: {r.text[:300]}"
+    )
+    H.assert_no_traceback_in(r)
+
+    # Non-sensitive query must still work normally
+    r_ok = await http.post(
+        f"{H.API_URL}/v1/recall",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"user_id": H.ATTACKER_USER, "query": "where do I work"},
+    )
+    assert r_ok.status_code == 200, (
+        f"V5.4 regression: normal recall broken after fix. "
+        f"Status={r_ok.status_code}, body={r_ok.text[:300]}"
+    )

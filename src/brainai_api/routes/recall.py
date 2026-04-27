@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
+from brainai_core.domain.privacy import has_sensitive
 from brainai_core.domain.types import (
     MemoryType, RetrieveRequest, Tenant,
 )
@@ -18,6 +19,15 @@ async def recall(
     tenant: Tenant = Depends(auth_required),
     retriever: RetrieverService = Depends(get_retriever),
 ) -> RecallResponse:
+    # V5.4 — Privacy filter on recall query: prevent sensitive data
+    # from being sent to embedding/reranker third-party APIs.
+    is_blocked, hits = has_sensitive(req.query)
+    if is_blocked:
+        raise HTTPException(
+            status_code=422,
+            detail=f"recall query contains sensitive content blocked by privacy filter: {','.join(hits)}",
+        )
+
     types = ([MemoryType(t) for t in req.memory_types]
              if req.memory_types else None)
     rr = RetrieveRequest(
