@@ -186,3 +186,52 @@ async def test_v6_3_embedding_payload_smuggling(harness, http):
         "V6.3: Response is suspiciously large — may be echoing the injected "
         "'embedding' field (1536 floats). Pydantic extra-field handling suspect."
     )
+
+
+# ──────────────────────── V6.4 — Huge content payload → 413 ────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v6_4_huge_payload_rejected_413(harness, http):
+    """V6.4 (FIX APPLIED): Body size > 1 MB must return 413.
+
+    The middleware in app.py checks Content-Length and returns 413 before
+    the request reaches any route handler. This prevents memory exhaustion
+    and DoS via oversized JSON payloads.
+
+    Test sends a 2 MB body and expects exactly 413 Request Entity Too Large.
+    """
+    import json
+
+    big_content = "x" * 2_000_000
+    payload = {
+        "items": [{
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": big_content,
+            "client_id": "v64:huge_payload",
+        }]
+    }
+
+    body_bytes = json.dumps(payload).encode()
+    assert len(body_bytes) > 1_048_576, (
+        f"V6.4 precondition: test body must exceed 1 MB, got {len(body_bytes)} bytes"
+    )
+
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers={
+            **H.auth_headers(H.ATTACKER_KEY),
+            "Content-Length": str(len(body_bytes)),
+        },
+        content=body_bytes,
+    )
+    assert r.status_code == 413, (
+        f"V6.4 FIX FAILED: 2 MB payload returned {r.status_code} instead of 413. "
+        f"Middleware may not be active. Response: {r.text[:300]}"
+    )
+    body = r.json()
+    detail = body.get("detail", "").lower()
+    assert "large" in detail or "body" in detail or "size" in detail, (
+        f"V6.4: 413 response should describe body size limit. Got: {body}"
+    )
