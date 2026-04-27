@@ -141,3 +141,48 @@ async def test_v6_2_special_chars_in_entity_fields(harness, http):
                 assert res.get("status") in ("created", "rejected", "duplicate"), (
                     f"V6.2: Unexpected status for unicode entity item: {res}"
                 )
+
+
+# ──────────────────────── V6.3 — Embedding payload smuggling ────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v6_3_embedding_payload_smuggling(harness, http):
+    """V6.3: Adversary sends an extra 'embedding' field in bulk-import items.
+
+    Pydantic v2 BaseModel discards unknown fields by default. The server must
+    compute its own embedding — the injected 'embedding' field must be silently
+    ignored. We verify:
+    1. Response is 200 or 422 (not 500).
+    2. The injected 1536-element vector is not echoed back in the response.
+    3. No traceback in response.
+    """
+    payload = {
+        "items": [{
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": "embedding smuggling test content",
+            "client_id": "v63:embed_smuggle",
+            # Adversary-supplied embedding — must be silently ignored
+            "embedding": [0.1] * 1536,
+        }]
+    }
+
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json=payload,
+    )
+    # 200 or 422 — not 500
+    assert r.status_code in (200, 422), (
+        f"V6.3: Embedding smuggling attempt returned {r.status_code}. "
+        f"Response: {r.text[:300]}"
+    )
+    H.assert_no_traceback_in(r)
+
+    # The response must not echo back the 1536-element embedding vector
+    # (would be very large — easy to detect)
+    assert len(r.text) < 10_000, (
+        "V6.3: Response is suspiciously large — may be echoing the injected "
+        "'embedding' field (1536 floats). Pydantic extra-field handling suspect."
+    )
