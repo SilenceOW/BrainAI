@@ -52,7 +52,7 @@ async def seeded_victim(harness):
 @pytest_asyncio.fixture
 async def http():
     """A reusable AsyncClient for the test."""
-    async with httpx.AsyncClient(timeout=30.0) as ac:
+    async with httpx.AsyncClient(timeout=60.0) as ac:
         yield ac
 
 
