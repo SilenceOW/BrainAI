@@ -13,19 +13,22 @@ class L5SkillsStore:
     def __init__(self, db: PostgresAdapter):
         self.db = db
 
-    async def insert(self, memory: Memory) -> UUID:
+    async def insert(self, memory: Memory, client_id: str | None = None) -> UUID:
         emb_str = "[" + ",".join(str(x) for x in memory.embedding) + "]"
         r = await self.db.fetchrow(
             """
             INSERT INTO memories
                 (id, tenant_id, user_id, memory_type, content, embedding,
-                 confidence, significance, source, metadata, source_l2_ids)
-            VALUES ($1, $2, $3, $4, $5, $6::vector, $7, $8, $9, $10::jsonb, $11)
+                 confidence, significance, source, metadata, source_l2_ids,
+                 client_id)
+            VALUES ($1, $2, $3, $4, $5, $6::vector, $7, $8, $9, $10::jsonb, $11,
+                    $12)
             RETURNING id
             """,
             memory.id, memory.tenant_id, memory.user_id, memory.memory_type.value,
             memory.content, emb_str, memory.confidence, memory.significance,
             memory.source, json.dumps(memory.metadata), memory.source_l2_ids,
+            client_id,
         )
         return r["id"]
 

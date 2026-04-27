@@ -112,3 +112,45 @@ async def test_soft_delete(stores):
     await stores["l3"].soft_delete(new_id, "test_t")
     results = await stores["l3"].retrieve_by_vector(emb, "test_t", "test_u", k=5)
     assert len(results) == 0  # is_active=false filters out
+
+
+@pytest.mark.asyncio
+async def test_l3_l6_insert_with_client_id(monkeypatch):
+    """Each layer's insert() must accept client_id and round-trip it to the DB."""
+    pg = PostgresAdapter(DATABASE_URL)
+    await pg.connect()
+    o = OpenRouterAdapter(api_key=OPENROUTER_KEY)
+    emb = await o.embed("x")
+
+    # No FK constraint on memories.tenant_id (verified in
+    # db/migrate_v02_add_tenancy.sql) — column is plain TEXT with DEFAULT,
+    # so no tenants row insert is needed.
+    await pg.execute("DELETE FROM memories WHERE tenant_id='cid_t'")
+
+    cases = [
+        (L3EpisodicStore(pg), MemoryType.EPISODIC, "cid:l3"),
+        (L4SemanticStore(pg, o), MemoryType.SEMANTIC, "cid:l4"),
+        (L5SkillsStore(pg), MemoryType.PROCEDURAL, "cid:l5"),
+        (L6ProspectiveStore(pg), MemoryType.PROSPECTIVE, "cid:l6"),
+    ]
+    for store, mtype, cid in cases:
+        m = Memory(
+            id=uuid4(), tenant_id="cid_t", user_id="u1",
+            memory_type=mtype, content="x", embedding=emb,
+            confidence=0.9, significance=0.5, source="direct",
+            created_at=datetime.utcnow(), valid_at=None, invalid_at=None,
+            expired_at=None, updated_at=datetime.utcnow(),
+            canonical_entity=None, entity_variants=[], metadata={},
+            last_referenced=None, reference_count=0, is_active=True,
+            source_l2_ids=[],
+        )
+        new_id = await store.insert(m, client_id=cid)
+        row = await pg.fetchrow(
+            "SELECT client_id, memory_type FROM memories WHERE id=$1", new_id,
+        )
+        assert row["client_id"] == cid
+        assert row["memory_type"] == mtype.value
+
+    await pg.execute("DELETE FROM memories WHERE tenant_id='cid_t'")
+    await pg.close()
+    await o.close()

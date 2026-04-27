@@ -39,16 +39,17 @@ class L3EpisodicStore:
     def __init__(self, db: PostgresAdapter):
         self.db = db
 
-    async def insert(self, memory: Memory) -> UUID:
+    async def insert(self, memory: Memory, client_id: str | None = None) -> UUID:
         emb_str = "[" + ",".join(str(x) for x in memory.embedding) + "]"
         r = await self.db.fetchrow(
             """
             INSERT INTO memories
                 (id, tenant_id, user_id, memory_type, content, embedding,
                  confidence, significance, source, valid_at, invalid_at,
-                 canonical_entity, entity_variants, metadata, source_l2_ids)
+                 canonical_entity, entity_variants, metadata, source_l2_ids,
+                 client_id)
             VALUES ($1, $2, $3, 'episodic', $4, $5::vector, $6, $7, $8, $9,
-                    $10, $11, $12, $13::jsonb, $14)
+                    $10, $11, $12, $13::jsonb, $14, $15)
             RETURNING id
             """,
             memory.id, memory.tenant_id, memory.user_id, memory.content, emb_str,
@@ -56,6 +57,7 @@ class L3EpisodicStore:
             memory.valid_at, memory.invalid_at,
             memory.canonical_entity, memory.entity_variants, json.dumps(memory.metadata),
             memory.source_l2_ids,
+            client_id,
         )
         return r["id"]
 
