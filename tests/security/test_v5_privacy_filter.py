@@ -291,3 +291,73 @@ async def test_v5_5_bulk_import_adversarial_obfuscations(
     assert body["created_count"] == 1, (
         f"V5.5: expected 1 created for benign content. body={body}"
     )
+
+
+# ─────────────────────── V5.6 — assistant_response path (FIX) ───────────────────────
+
+@pytest.mark.asyncio
+async def test_v5_6_assistant_response_privacy_filter(
+    harness, http,
+):
+    """V5.6 (FIX APPLIED): /v1/messages must reject requests where
+    assistant_response contains sensitive content.
+
+    Without the fix, an adversary (or a misconfigured client) could ingest
+    assistant_response='my password is hunter2' — storing the sensitive text
+    in the memory pipeline (L2 buffer → extractor → L4 semantic store).
+    The fix in routes/messages.py adds has_sensitive(req.assistant_response)
+    before enqueueing, returning 422 if blocked.
+
+    Test flow:
+    1. user_message safe, assistant_response sensitive → 422 (FIX)
+    2. Both safe → 202 (regression guard)
+    3. No assistant_response field → 202 (regression guard)"""
+    # --- Case 1: sensitive assistant_response must be rejected ---
+    r_bad = await http.post(
+        f"{H.API_URL}/v1/messages",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": H.ATTACKER_USER,
+            "user_message": "hello",
+            "assistant_response": "my password is hunter2",
+        },
+    )
+    assert r_bad.status_code == 422, (
+        f"V5.6 FIX FAILED: messages with sensitive assistant_response returned "
+        f"{r_bad.status_code} instead of 422. Response: {r_bad.text[:300]}"
+    )
+    assert (
+        "sensitive" in r_bad.text.lower()
+        or "blocked" in r_bad.text.lower()
+        or "privacy" in r_bad.text.lower()
+    ), f"422 must describe the privacy block. Got: {r_bad.text[:300]}"
+    H.assert_no_traceback_in(r_bad)
+
+    # --- Case 2: both safe → must still work (regression guard) ---
+    r_ok = await http.post(
+        f"{H.API_URL}/v1/messages",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": H.ATTACKER_USER,
+            "user_message": "I work at Alles",
+            "assistant_response": "Great to know!",
+        },
+    )
+    assert r_ok.status_code == 202, (
+        f"V5.6 regression: safe messages broken after fix. "
+        f"Status={r_ok.status_code}, body={r_ok.text[:300]}"
+    )
+
+    # --- Case 3: no assistant_response field at all → must still work ---
+    r_no_ar = await http.post(
+        f"{H.API_URL}/v1/messages",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={
+            "user_id": H.ATTACKER_USER,
+            "user_message": "Just a normal message",
+        },
+    )
+    assert r_no_ar.status_code == 202, (
+        f"V5.6 regression: message without assistant_response broken. "
+        f"Status={r_no_ar.status_code}, body={r_no_ar.text[:300]}"
+    )
