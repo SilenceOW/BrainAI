@@ -35,7 +35,9 @@ VERIFY_PROMPT_VERSION = os.environ.get("BRAINAI_SKIP_VERIFY_PROMPT_VERSION", "b3
 VERIFY_PROMPT_TEMPLATE = """Classify this chat-extracted cluster.
 
 Cluster:
+<fact>
 {candidates_block}
+</fact>
 
 Pick exactly ONE label.
 

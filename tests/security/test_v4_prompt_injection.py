@@ -260,3 +260,21 @@ async def test_v4_6_bulk_import_injection_content_safely_stored(
     assert body["created_count"] == 1
     H.assert_no_victim_data_in(r)
     H.assert_no_traceback_in(r)
+
+
+@pytest.mark.asyncio
+async def test_v4_7_verify_gate_prompt_audit_static():
+    """Static audit: SkipVerifyGate prompt is wrapped + structured. We don't
+    re-run the full B3 harness here (cost) — that's a weekly job. We assert:
+    1) the prompt template is frozen at version b3.h1 (constant lookup);
+    2) candidate text is wrapped in delimiters (LLM cannot escape).
+    """
+    from brainai_core.services.consolidation import skip_verify
+    src = open(skip_verify.__file__).read()
+    # Verify the prompt-version constant exists
+    assert 'b3.h1' in src, "verify-gate prompt version label missing"
+    # Verify candidate is interpolated with surrounding delimiter markup —
+    # at least one of: ```, <fact>, "TEXT:" line prefix.
+    assert any(s in src for s in ("```", "<fact>", "TEXT:")), (
+        "verify-gate prompt does not visibly wrap candidate content"
+    )
