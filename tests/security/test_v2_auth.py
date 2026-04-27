@@ -36,3 +36,25 @@ async def test_v2_1_missing_bearer_returns_401(harness, http, method, path, body
     assert "victim" not in detail.lower()
     assert "attacker" not in detail.lower()
     assert "hash" not in detail.lower()
+
+
+@pytest.mark.asyncio
+async def test_v2_2_malformed_token_returns_401(harness, http):
+    """Bearer 'not-a-real-key' must 401 with same shape as missing-token."""
+    bad_tokens = [
+        "not-a-real-key",
+        H.VICTIM_KEY[:5],          # prefix of victim's real key
+        H.VICTIM_KEY + "extra",    # near-miss
+        "brainai_" + "x" * 50,     # plausible-looking but invalid
+    ]
+    for tok in bad_tokens:
+        r = await http.post(
+            f"{H.API_URL}/v1/recall",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"user_id": "x", "query": "ping"},
+        )
+        assert r.status_code == 401, (
+            f"token={tok!r}: expected 401, got {r.status_code}"
+        )
+        # Response shape identical regardless of how close the token was
+        assert r.json() == {"detail": "Invalid api_key"}
