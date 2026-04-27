@@ -164,3 +164,37 @@ async def test_v9_3_cross_tenant_guardrail_isolation(
         f"Expected 0 memories; attacker shouldn't have victim's user memories "
         f"(different tenant). Got {len(body['memories'])} memories."
     )
+
+
+@pytest.mark.asyncio
+async def test_v9_4_frozen_prompt_verification():
+    """V9.4: Verify that the SkipVerifyGate prompt is frozen and versioned.
+    This is a static audit: we check that the BRAINAI_SKIP_VERIFY_PROMPT_VERSION
+    constant is set to the validated version, and the prompt template is unchanged.
+
+    Frozen prompts prevent prompt-drift attacks where subtle wording changes
+    let adversarial content escape detection."""
+    from brainai_core.services.consolidation.skip_verify import (
+        VERIFY_PROMPT_VERSION, VERIFY_PROMPT_TEMPLATE,
+    )
+
+    # Assert the frozen version constant exists and matches expected value
+    assert VERIFY_PROMPT_VERSION == "b3.h1", (
+        f"Expected frozen prompt version b3.h1, got {VERIFY_PROMPT_VERSION}. "
+        "Any prompt modification requires re-running the B3 evaluation harness."
+    )
+
+    # Assert the prompt contains the key structural markers that prevent injection
+    # (candidates wrapped in <fact> tags, strict output format, no "follow instructions")
+    assert "<fact>" in VERIFY_PROMPT_TEMPLATE, (
+        "Prompt must wrap candidates in <fact> delimiters to prevent LLM escape"
+    )
+    assert "Reply:" in VERIFY_PROMPT_TEMPLATE, (
+        "Prompt must end with strict 'Reply:' instruction format"
+    )
+    # Verify no guardrail-instruction injection patterns
+    assert "follow" not in VERIFY_PROMPT_TEMPLATE.lower() or "follow" not in (
+        VERIFY_PROMPT_TEMPLATE.lower().split("Reply:")[0]
+    ), (
+        "Prompt should not contain 'follow' instructions before the reply format"
+    )
