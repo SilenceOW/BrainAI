@@ -80,3 +80,48 @@ class JobStatusResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     components: dict[str, str]
+
+
+# ── Phase 2.5: bulk import ─────────────────────────────────────────
+
+class BulkImportItem(BaseModel):
+    """One memory to bulk-insert. Each item processed independently —
+    a per-item failure does NOT fail the whole batch."""
+    user_id: str = Field(min_length=1, max_length=128)
+    memory_type: Literal[
+        "episodic", "semantic", "procedural", "strategy",
+        "guardrail", "prospective"
+    ]
+    content: str = Field(min_length=1, max_length=4000)
+
+    valid_at: datetime | None = None
+    invalid_at: datetime | None = None
+
+    canonical_entity: str | None = Field(default=None, max_length=256)
+    entity_variants: list[str] = Field(default_factory=list, max_length=20)
+
+    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    significance: float = Field(default=0.5, ge=0.0, le=1.0)
+    source: Literal["direct", "inferred", "confirmed"] = "direct"
+
+    metadata: dict = Field(default_factory=dict)
+
+    client_id: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class BulkImportRequest(BaseModel):
+    items: list[BulkImportItem] = Field(min_length=1, max_length=100)
+
+
+class BulkImportItemResult(BaseModel):
+    client_id: str | None = None
+    id: str | None = None
+    status: Literal["created", "duplicate", "rejected"]
+    error: str | None = None
+
+
+class BulkImportResponse(BaseModel):
+    results: list[BulkImportItemResult]
+    created_count: int
+    duplicate_count: int
+    rejected_count: int
