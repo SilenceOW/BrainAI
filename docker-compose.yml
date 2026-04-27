@@ -13,6 +13,7 @@ services:
       - ./db/init_v02.sql:/docker-entrypoint-initdb.d/02_init_v02.sql:ro
       - ./db/migrate_v01_to_v02.sql:/docker-entrypoint-initdb.d/03_migrate_v01_to_v02.sql:ro
       - ./db/migrate_v02_add_tenancy.sql:/docker-entrypoint-initdb.d/04_migrate_v02_add_tenancy.sql:ro
+      - ./db/migrate_v02_phase25_client_id.sql:/docker-entrypoint-initdb.d/05_migrate_v02_phase25_client_id.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brainai -d brainai"]
       interval: 2s
