@@ -104,3 +104,66 @@ async def test_v3_2_sql_constraint_violation_no_schema_leak(harness, http):
         assert "psycopg2" not in body, (
             f"psycopg2 reference leaked: {body[:500]}"
         )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# V3.3 — OpenAPI exposure — verify accessibility and content
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_v3_3_openapi_exposure_known_state(harness, http):
+    """Verify the accessibility state of OpenAPI docs endpoints.
+
+    In dev/test, FastAPI exposes /openapi.json, /docs, /redoc by default — this
+    is accepted behavior for the current phase. The test documents the known state
+    and checks that the schema does NOT leak sensitive internal information:
+    - No API key values embedded in schema
+    - No internal database URLs or connection strings
+    - No file system paths
+    - No environment variable values
+
+    KNOWN STATE: /openapi.json, /docs, /redoc return 200 (unauthenticated).
+    This is intentional for the current dev/test phase.
+    """
+    # 1. Check endpoint availability (200=open, 401/404=protected/disabled — all OK)
+    for path in ("/openapi.json", "/docs", "/redoc"):
+        r = await http.get(f"{H.API_URL}{path}")
+        assert r.status_code in (200, 401, 404), (
+            f"Unexpected status for {path}: {r.status_code}"
+        )
+
+    # 2. If OpenAPI schema is public, verify no sensitive data embedded in it
+    r_schema = await http.get(f"{H.API_URL}/openapi.json")
+    if r_schema.status_code == 200:
+        schema_text = r_schema.text
+
+        # Must not leak actual test API key values
+        assert H.VICTIM_KEY not in schema_text, (
+            "Victim API key embedded in OpenAPI schema!"
+        )
+        assert H.ATTACKER_KEY not in schema_text, (
+            "Attacker API key embedded in OpenAPI schema!"
+        )
+
+        # Must not contain database URLs or connection strings
+        assert "postgres://" not in schema_text.lower(), (
+            "Database URL embedded in OpenAPI schema!"
+        )
+        assert "DATABASE_URL" not in schema_text, (
+            "DATABASE_URL env var referenced in OpenAPI schema!"
+        )
+        assert "REDIS_URL" not in schema_text, (
+            "REDIS_URL env var referenced in OpenAPI schema!"
+        )
+        assert "OPENROUTER_API_KEY" not in schema_text, (
+            "OPENROUTER_API_KEY env var referenced in OpenAPI schema!"
+        )
+
+        # Must not expose file system paths
+        assert "/Users/" not in schema_text, (
+            "Filesystem path embedded in OpenAPI schema!"
+        )
+        assert "site-packages" not in schema_text, (
+            "site-packages path in OpenAPI schema!"
+        )
