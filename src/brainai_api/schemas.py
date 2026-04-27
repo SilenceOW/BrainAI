@@ -125,3 +125,12 @@ class BulkImportResponse(BaseModel):
     created_count: int
     duplicate_count: int
     rejected_count: int
+
+
+class ConsolidateRequest(BaseModel):
+    user_id: str = Field(min_length=1)
+
+
+class ConsolidateResponse(BaseModel):
+    job_id: str
+    queued_at: datetime

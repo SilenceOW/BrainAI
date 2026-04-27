@@ -26,7 +26,7 @@ async def setup():
 
 
 @pytest.mark.asyncio
-async def test_consolidate_returns_501_in_phase2(setup):
+async def test_consolidate_returns_202_in_phase3(setup):
     async with LifespanManager(app):
         async with AsyncClient(transport=ASGITransport(app=app),
                                 base_url="http://test") as ac:
@@ -35,7 +35,7 @@ async def test_consolidate_returns_501_in_phase2(setup):
                 headers={"Authorization": f"Bearer {KEY}"},
                 json={"user_id": "u1"},
             )
-    assert r.status_code == 501
+    assert r.status_code == 202
 
 
 @pytest.mark.asyncio
