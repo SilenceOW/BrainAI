@@ -431,3 +431,27 @@ uv run pytest -m security tests/security/ -v
 
 Known v0.2 limitations are listed in `docs/security/known-limitations.md`.
 Each has a Phase 5 ticket.
+
+### Privacy Filter v2 (v0.3)
+
+The privacy filter that screens user messages, recall queries, assistant
+responses, and bulk-import items for secrets (passwords, API tokens, card
+numbers) was upgraded in v0.3 to close the three Phase 4 documented bypasses:
+
+- **V5.1 — Unicode homoglyph:** NFKC normalization + Cyrillic↔Latin confusable
+  folds + invisible-character handling
+  (`src/brainai_core/domain/privacy_normalize.py`).
+- **V5.2 — Multi-turn split:** Redis sliding window per `(tenant, user)` with
+  dual aggregation (space-join + concat-join) on `/v1/messages`
+  (`src/brainai_core/services/privacy_aggregator.py`).
+- **V5.3 — Encoded payloads:** lazy base64 / hex / ROT13 try-decode with
+  `printable_ratio>=0.8` false-positive guard
+  (`src/brainai_core/domain/privacy_decoders.py`).
+
+Configuration: see `PRIVACY_AGG_*` in `.env.example`. Empirical validation
+(B5 corpus, 90 singles + 27 multi-turn turns): V5.1 recall 0.27→0.80,
+V5.3 recall 0.07→1.00, V5.2 accuracy 74%→100%, **0% false-positive rate**,
+**p95 latency 13.7 µs**, **$0 cost added**.
+
+Spec: `docs/superpowers/specs/2026-04-27-privacy-filter-v2-design.md` (BrainAI-level).
+Experiment: `experiments/b5_privacy_filter/REPORT.md`.
