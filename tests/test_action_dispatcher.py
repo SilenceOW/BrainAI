@@ -125,3 +125,120 @@ async def test_reinforce_bumps_confidence_and_count(dispatcher_fixture):
     assert row["reference_count"] == 1
     assert row["confidence"] == pytest.approx(0.85, abs=1e-4)
     assert len(row["source_l2_ids"]) >= 1
+
+
+@pytest.mark.asyncio
+async def test_update_creates_evolved_from_edge_and_invalidates_old(dispatcher_fixture):
+    d, pg, o = dispatcher_fixture
+    # Seed old memory
+    old_id = uuid4()
+    old_emb = await o.embed("works at OldCo")
+    old_emb_str = "[" + ",".join(str(x) for x in old_emb) + "]"
+    await pg.execute(
+        """INSERT INTO memories (id, tenant_id, user_id, memory_type, content, embedding,
+                                 confidence, significance, source, valid_at)
+           VALUES ($1, 'disp_t', 'disp_u', 'semantic', 'works at OldCo', $2::vector,
+                   0.9, 0.7, 'direct', NOW())""",
+        old_id, old_emb_str,
+    )
+    cluster = _make_cluster("works at NewCo")
+    decision = ActionDecision(
+        action=ConsolidationAction.UPDATE, target_id=old_id,
+        new_content="works at NewCo", memory_type=MemoryType.SEMANTIC,
+        reasoning="job change", raw_response="{}",
+    )
+    new_mem, action = await d.apply(decision, cluster, "disp_t", "disp_u")
+    assert action == ConsolidationAction.UPDATE
+    assert new_mem is not None
+
+    old_row = await pg.fetchrow("SELECT invalid_at, is_active FROM memories WHERE id=$1", old_id)
+    assert old_row["invalid_at"] is not None
+    assert old_row["is_active"] is True  # still active for historical recall
+
+    edges = await pg.fetch(
+        "SELECT * FROM memory_edges WHERE from_id=$1 AND to_id=$2 AND edge_type='evolved_from'",
+        new_mem.id, old_id,
+    )
+    assert len(edges) == 1
+
+
+@pytest.mark.asyncio
+async def test_retract_invalidates_preserves_content_and_marks_self_edge(dispatcher_fixture):
+    """LLM emits RETRACT → dispatcher preserves content, sets invalid_at,
+    inserts self-edge with weight=0 (retraction marker for bitemporal recall)."""
+    d, pg, o = dispatcher_fixture
+    target_id = uuid4()
+    emb = await o.embed("believes earth is flat")
+    emb_str = "[" + ",".join(str(x) for x in emb) + "]"
+    await pg.execute(
+        """INSERT INTO memories (id, tenant_id, user_id, memory_type, content, embedding,
+                                 confidence, significance, source, valid_at)
+           VALUES ($1, 'disp_t', 'disp_u', 'semantic', 'believes earth is flat', $2::vector,
+                   0.9, 0.5, 'direct', NOW())""",
+        target_id, emb_str,
+    )
+    cluster = _make_cluster("больше не верит в плоскую землю")
+    decision = ActionDecision(
+        action=ConsolidationAction.RETRACT, target_id=target_id,
+        new_content=None, memory_type=None,
+        reasoning="explicit retraction", raw_response="{}",
+    )
+    new_mem, action = await d.apply(decision, cluster, "disp_t", "disp_u")
+    # External API surface still uses DELETE for backwards compat — the
+    # mapping happens at this boundary.
+    assert action == ConsolidationAction.DELETE
+    assert new_mem is None
+
+    row = await pg.fetchrow(
+        "SELECT content, invalid_at FROM memories WHERE id=$1", target_id,
+    )
+    # invalid_at set, but content preserved verbatim for audit
+    assert row["invalid_at"] is not None
+    assert row["content"] == "believes earth is flat"
+
+    # No new row inserted
+    rows = await pg.fetch("SELECT id FROM memories WHERE tenant_id='disp_t'")
+    assert len(rows) == 1
+
+    # Retraction self-edge marker
+    edges = await pg.fetch(
+        """SELECT weight FROM memory_edges
+           WHERE from_id=$1 AND to_id=$1 AND edge_type='evolved_from'""",
+        target_id,
+    )
+    assert len(edges) == 1
+    assert float(edges[0]["weight"]) == 0.0
+
+
+@pytest.mark.asyncio
+async def test_skip_does_nothing(dispatcher_fixture):
+    d, pg, o = dispatcher_fixture
+    cluster = _make_cluster("hedged statement")
+    decision = ActionDecision(
+        action=ConsolidationAction.SKIP, target_id=None,
+        new_content=None, memory_type=None,
+        reasoning="hedged", raw_response="{}",
+    )
+    new_mem, action = await d.apply(decision, cluster, "disp_t", "disp_u")
+    assert action == ConsolidationAction.SKIP
+    assert new_mem is None
+    rows = await pg.fetch("SELECT id FROM memories WHERE tenant_id='disp_t'")
+    assert len(rows) == 0
+
+
+@pytest.mark.asyncio
+async def test_add_dispatches_to_l3_for_episodic(dispatcher_fixture):
+    d, pg, o = dispatcher_fixture
+    cluster = _make_cluster("attended Skolkovo BA case championship", MemoryType.EPISODIC)
+    decision = ActionDecision(
+        action=ConsolidationAction.ADD, target_id=None,
+        new_content="attended Skolkovo BA case championship in 2025",
+        memory_type=MemoryType.EPISODIC, reasoning="event",
+        raw_response="{}",
+    )
+    new_mem, action = await d.apply(decision, cluster, "disp_t", "disp_u")
+    assert action == ConsolidationAction.ADD
+    row = await pg.fetchrow(
+        "SELECT memory_type FROM memories WHERE id=$1", new_mem.id,
+    )
+    assert row["memory_type"] == "episodic"
