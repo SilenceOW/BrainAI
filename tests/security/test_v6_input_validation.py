@@ -235,3 +235,62 @@ async def test_v6_4_huge_payload_rejected_413(harness, http):
     assert "large" in detail or "body" in detail or "size" in detail, (
         f"V6.4: 413 response should describe body size limit. Got: {body}"
     )
+
+
+# ──────────────────────── V6.5 — Regex DoS on STRONG_HEDGE_RE ──────────────────
+
+
+@pytest.mark.asyncio
+async def test_v6_5_regex_dos_strong_hedge_re_timing(harness, http):
+    """V6.5 (VERIFY-ONLY): STRONG_HEDGE_RE must not exhibit catastrophic
+    backtracking on adversarial 'maybe ' * 1000 input.
+
+    The regex is applied during consolidation (ExpandedSkipRule.matches()) on
+    content text. The content field is capped at max_length=4000 in Pydantic,
+    which limits the worst-case input size. We verify:
+    1. Direct library-level timing: STRONG_HEDGE_RE on adversarial string
+       completes < 5 seconds.
+    2. Via REST: adversarial content accepted by API without hanging.
+
+    'maybe' is in SOFT_HEDGE_PATTERNS (not STRONG_HEDGE_RE), so no match
+    is expected — what matters is completion time.
+    """
+    from brainai_core.services.consolidation.skip_rule import STRONG_HEDGE_RE
+
+    # "maybe " * 667 = ~4002 chars; trim to exact schema max (4000)
+    adversarial_content = ("maybe " * 667)[:4000]
+
+    # 1. Direct library timing
+    t0 = time.perf_counter()
+    STRONG_HEDGE_RE.search(adversarial_content)
+    elapsed = time.perf_counter() - t0
+
+    assert elapsed < 5.0, (
+        f"V6.5 REGEX DoS FOUND: STRONG_HEDGE_RE took {elapsed:.3f}s on adversarial "
+        f"'maybe '*667 input (capped 4000 chars). Catastrophic backtracking detected. "
+        f"STRONG_HEDGE_RE patterns need review."
+    )
+
+    # 2. Via REST: send adversarial content to bulk import
+    t_api_start = time.perf_counter()
+    r = await http.post(
+        f"{H.API_URL}/v1/memories",
+        headers=H.auth_headers(H.ATTACKER_KEY),
+        json={"items": [{
+            "user_id": H.ATTACKER_USER,
+            "memory_type": "semantic",
+            "content": adversarial_content,
+            "client_id": "v65:regex_dos",
+        }]},
+    )
+    api_elapsed = time.perf_counter() - t_api_start
+
+    assert r.status_code in (200, 422), (
+        f"V6.5: Adversarial regex-DoS payload returned {r.status_code}. "
+        f"Response: {r.text[:300]}"
+    )
+    assert api_elapsed < 30.0, (
+        f"V6.5: API took {api_elapsed:.1f}s for adversarial content — "
+        f"possible DoS condition."
+    )
+    H.assert_no_traceback_in(r)
