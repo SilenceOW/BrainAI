@@ -33,15 +33,23 @@ class L6ProspectiveStore:
         )
         return r["id"]
 
-    async def get_active_goals(self, tenant_id: str, user_id: str) -> list[Memory]:
-        rows = await self.db.fetch(
-            """
+    async def get_active_goals(
+        self, tenant_id: str, user_id: str,
+        as_of: "datetime | None" = None,
+        include_invalidated: bool = False,
+    ) -> list[Memory]:
+        from brainai_core.services._bitemporal import bitemporal_clause
+
+        bit_sql, bit_params, _ = bitemporal_clause(
+            as_of, include_invalidated, start_param=3,
+        )
+        sql = f"""
             SELECT * FROM memories
             WHERE tenant_id=$1 AND user_id=$2 AND memory_type='prospective'
               AND is_active AND expired_at IS NULL
-            """,
-            tenant_id, user_id,
-        )
+              {bit_sql}
+        """
+        rows = await self.db.fetch(sql, tenant_id, user_id, *bit_params)
         return [_row_to_memory(r) for r in rows]
 
     async def soft_delete(self, memory_id: UUID, tenant_id: str) -> None:

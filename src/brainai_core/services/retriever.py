@@ -56,8 +56,14 @@ class RetrieverService:
         )
 
         # Step 3: always-include
-        identity = await self.l4.get_active_identity(req.tenant_id, req.user_id)
-        goals = await self.l6.get_active_goals(req.tenant_id, req.user_id)
+        identity = await self.l4.get_active_identity(
+            req.tenant_id, req.user_id,
+            as_of=req.as_of, include_invalidated=req.include_invalidated,
+        )
+        goals = await self.l6.get_active_goals(
+            req.tenant_id, req.user_id,
+            as_of=req.as_of, include_invalidated=req.include_invalidated,
+        )
         recent_l2 = await self.l2.get_recent_for_retrieval(req.tenant_id, req.user_id)
         included = self._merge_and_dedupe(candidates, identity + goals)
 

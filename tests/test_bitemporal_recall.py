@@ -152,3 +152,44 @@ async def test_graph_expand_excludes_invalidated_by_default(bitemp_setup):
     contents = [m.content for m in result.memories]
     assert "Andrey works at Alles" not in contents, \
         "Invalidated fact leaked via _graph_expand path"
+
+
+@pytest.mark.asyncio
+async def test_get_active_goals_excludes_retracted(bitemp_setup):
+    """Scenario A: L6.get_active_goals must filter invalidated prospective goals."""
+    o = bitemp_setup["o"]
+    l6 = bitemp_setup["l6"]
+    pg = bitemp_setup["pg"]
+
+    emb = await o.embed("planning to do X")
+    active_goal = _make_memory(
+        "сдать ЕГЭ по математике", emb,
+        memory_type=MemoryType.PROSPECTIVE,
+        valid_at=datetime(2026, 4, 1), invalid_at=None,
+    )
+    retracted_goal = _make_memory(
+        "сдать ОГЭ", emb,
+        memory_type=MemoryType.PROSPECTIVE,
+        valid_at=datetime(2026, 3, 1),
+        invalid_at=datetime(2026, 4, 1),
+    )
+    for m in (active_goal, retracted_goal):
+        emb_str = "[" + ",".join(str(x) for x in m.embedding) + "]"
+        await pg.execute(
+            """
+            INSERT INTO memories (id, tenant_id, user_id, memory_type, content,
+                embedding, confidence, significance, source, created_at,
+                valid_at, invalid_at, updated_at, is_active)
+            VALUES ($1, $2, $3, 'prospective', $4, $5::vector,
+                    $6, $7, $8, $9, $10, $11, $12, TRUE)
+            """,
+            m.id, TENANT, USER, m.content, emb_str,
+            m.confidence, m.significance, m.source, m.created_at,
+            m.valid_at, m.invalid_at, m.updated_at,
+        )
+
+    goals = await l6.get_active_goals(TENANT, USER)
+    contents = [g.content for g in goals]
+    assert "сдать ЕГЭ по математике" in contents
+    assert "сдать ОГЭ" not in contents, \
+        "Retracted prospective goal leaked"
