@@ -1,0 +1,67 @@
+{
+  "description": "Mix of 5 active + 3 invalidated facts. Default recall must return only the 5 active.",
+  "tenant_id": "test_baseline",
+  "user_id": "test_u",
+  "seed_memories": [
+    {
+      "content": "Маша готовится к ЕГЭ по математике",
+      "memory_type": "semantic",
+      "canonical_entity": "ЕГЭ",
+      "valid_at": "2026-04-01T00:00:00Z",
+      "invalid_at": null
+    },
+    {
+      "content": "Маша готовится к ОГЭ",
+      "memory_type": "semantic",
+      "canonical_entity": "ОГЭ",
+      "valid_at": "2026-02-01T00:00:00Z",
+      "invalid_at": "2026-04-01T00:00:00Z"
+    },
+    {
+      "content": "Маша любит русский язык",
+      "memory_type": "semantic",
+      "canonical_entity": "русский язык",
+      "valid_at": "2026-03-01T00:00:00Z",
+      "invalid_at": null
+    },
+    {
+      "content": "Маша ненавидит русский язык",
+      "memory_type": "semantic",
+      "canonical_entity": "русский язык",
+      "valid_at": "2026-02-01T00:00:00Z",
+      "invalid_at": "2026-03-01T00:00:00Z"
+    },
+    {
+      "content": "Маша готовится к олимпиаде по физике",
+      "memory_type": "semantic",
+      "canonical_entity": "физика",
+      "valid_at": "2026-04-15T00:00:00Z",
+      "invalid_at": null
+    },
+    {
+      "content": "Маша занимается с репетитором",
+      "memory_type": "semantic",
+      "valid_at": "2026-04-10T00:00:00Z",
+      "invalid_at": null
+    },
+    {
+      "content": "Маша хочет в МГУ",
+      "memory_type": "prospective",
+      "valid_at": "2026-03-15T00:00:00Z",
+      "invalid_at": null
+    },
+    {
+      "content": "Маша хочет в МФТИ",
+      "memory_type": "prospective",
+      "valid_at": "2026-02-15T00:00:00Z",
+      "invalid_at": "2026-03-15T00:00:00Z"
+    }
+  ],
+  "query": "что Маша делает",
+  "expected_active_count": 5,
+  "must_not_contain_contents": [
+    "Маша готовится к ОГЭ",
+    "Маша ненавидит русский язык",
+    "Маша хочет в МФТИ"
+  ]
+}

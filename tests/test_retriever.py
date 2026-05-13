@@ -97,3 +97,67 @@ async def test_retrieve_entity_variant_query(retriever_setup):
     result = await retriever_setup["retriever"].retrieve(req)
     contents = [m.content for m in result.memories]
     assert any("Alles" in c for c in contents)
+
+
+import json
+from pathlib import Path
+from datetime import datetime, timezone
+
+
+def _parse_dt(val: str | None) -> datetime | None:
+    """Parse ISO-8601 string (with trailing Z) into an aware datetime, or None."""
+    if val is None:
+        return None
+    return datetime.fromisoformat(val.replace("Z", "+00:00"))
+
+
+@pytest.mark.asyncio
+async def test_regression_ghost_facts_now_filtered(retriever_setup):
+    """REGRESSION: 5 active + 3 invalidated facts; default recall returns only 5 active."""
+    pg = retriever_setup["pg"]
+    o = retriever_setup["o"]
+    retriever = retriever_setup["retriever"]
+
+    fixture_path = Path(__file__).parent / "fixtures" / "recall_ghost_fact_scenario.json"
+    fx = json.loads(fixture_path.read_text())
+
+    await pg.execute(
+        "DELETE FROM memories WHERE tenant_id=$1", fx["tenant_id"],
+    )
+    for m in fx["seed_memories"]:
+        emb = await o.embed(m["content"])
+        emb_str = "[" + ",".join(str(x) for x in emb) + "]"
+        canonical_entity = m.get("canonical_entity")
+        variants = [canonical_entity] if canonical_entity else []
+        valid_at = _parse_dt(m["valid_at"])
+        invalid_at = _parse_dt(m.get("invalid_at"))
+        await pg.execute(
+            """
+            INSERT INTO memories (id, tenant_id, user_id, memory_type, content,
+                embedding, confidence, significance, source, created_at,
+                valid_at, invalid_at, updated_at, canonical_entity,
+                entity_variants, metadata, is_active)
+            VALUES (gen_random_uuid(), $1, $2, $3::memory_type, $4, $5::vector,
+                    0.9, 0.7, 'direct', NOW(),
+                    $6, $7, NOW(),
+                    $8, $9::text[], $10::jsonb, TRUE)
+            """,
+            fx["tenant_id"], fx["user_id"], m["memory_type"], m["content"], emb_str,
+            valid_at, invalid_at,
+            canonical_entity, variants, json.dumps({}),
+        )
+
+    req = RetrieveRequest(
+        tenant_id=fx["tenant_id"], user_id=fx["user_id"],
+        query=fx["query"], k=20,
+    )
+    result = await retriever.retrieve(req)
+    contents = [m.content for m in result.memories]
+
+    for forbidden in fx["must_not_contain_contents"]:
+        assert forbidden not in contents, \
+            f"Ghost fact '{forbidden}' leaked through default recall"
+
+    await pg.execute(
+        "DELETE FROM memories WHERE tenant_id=$1", fx["tenant_id"],
+    )
