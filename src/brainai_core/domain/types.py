@@ -16,6 +16,12 @@ class MemoryType(str, Enum):
     PROSPECTIVE = "prospective"
 
 
+class MemoryStatus(str, Enum):
+    ACTIVE = "active"
+    INVALIDATED = "invalidated"
+    EXPIRED = "expired"
+
+
 class L2Status(str, Enum):
     PENDING = "pending"
     CONSOLIDATED = "consolidated"
@@ -94,6 +100,15 @@ class Memory:
     reference_count: int
     is_active: bool
     source_l2_ids: list[UUID]
+
+    @property
+    def status(self) -> "MemoryStatus":
+        """Computed from bitemporal columns. expired > invalidated > active."""
+        if self.expired_at is not None:
+            return MemoryStatus.EXPIRED
+        if self.invalid_at is not None:
+            return MemoryStatus.INVALIDATED
+        return MemoryStatus.ACTIVE
 
 
 @dataclass(frozen=True)
