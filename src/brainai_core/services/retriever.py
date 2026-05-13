@@ -2,6 +2,7 @@
 → DeepSeek rerank → graph expand → top-k. B-graph V1+V3+rerank validated."""
 
 import time
+from datetime import datetime
 
 from brainai_core.adapters.openrouter import OpenRouterAdapter
 from brainai_core.adapters.postgres import PostgresAdapter
@@ -68,8 +69,10 @@ class RetrieverService:
             top_k = included[:req.k]
 
         # Step 5: graph expand 1-hop (top-3)
-        expanded = await self._graph_expand([str(m.id) for m in top_k[:3]],
-                                             req.tenant_id)
+        expanded = await self._graph_expand(
+            [str(m.id) for m in top_k[:3]], req.tenant_id,
+            req.as_of, req.include_invalidated,
+        )
         final = self._merge_and_dedupe(top_k, expanded)[:req.k]
 
         latency_ms = (time.perf_counter() - t0) * 1000
@@ -119,20 +122,26 @@ class RetrieverService:
         )
         return self._merge_and_dedupe(candidates, extra)
 
-    async def _graph_expand(self, top_ids: list[str], tenant_id: str) -> list[Memory]:
+    async def _graph_expand(
+        self, top_ids: list[str], tenant_id: str,
+        as_of: datetime | None, include_invalidated: bool,
+    ) -> list[Memory]:
         if not top_ids:
             return []
-        rows = await self.db.fetch(
-            """
+        bit_sql, bit_params, _ = bitemporal_clause(
+            as_of, include_invalidated, start_param=3,
+            column_prefix="m.",
+        )
+        sql = f"""
             SELECT m.* FROM memories m
             JOIN memory_edges e ON e.to_id = m.id
             WHERE e.from_id = ANY($1::uuid[])
               AND e.edge_type IN ('evolved_from', 'instance_of', 'related_to')
               AND m.tenant_id = $2 AND m.is_active
+              {bit_sql}
             LIMIT 10
-            """,
-            top_ids, tenant_id,
-        )
+        """
+        rows = await self.db.fetch(sql, top_ids, tenant_id, *bit_params)
         return [_row_to_memory(r) for r in rows]
 
     def _merge_and_dedupe(self, a: list[Memory], b: list[Memory]) -> list[Memory]:

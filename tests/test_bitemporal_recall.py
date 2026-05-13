@@ -113,3 +113,42 @@ async def test_entity_boost_excludes_invalidated_by_default(bitemp_setup):
     contents = [m.content for m in result.memories]
     assert "Маша готовится к ОГЭ (устарело)" not in contents, \
         "Invalidated fact leaked via entity_boost path"
+
+
+@pytest.mark.asyncio
+async def test_graph_expand_excludes_invalidated_by_default(bitemp_setup):
+    """Scenario A: graph_expand must not surface invalidated facts via edges."""
+    o = bitemp_setup["o"]
+    l4 = bitemp_setup["l4"]
+    pg = bitemp_setup["pg"]
+
+    emb = await o.embed("works at company X")
+    old = _make_memory(
+        "Andrey works at Alles", emb,
+        valid_at=datetime(2026, 1, 1),
+        invalid_at=datetime(2026, 4, 1),
+        canonical_entity="Alles",
+    )
+    new = _make_memory(
+        "Andrey works at NewCo", emb,
+        valid_at=datetime(2026, 4, 1), invalid_at=None,
+        canonical_entity="NewCo",
+    )
+    await l4.insert(old)
+    await l4.insert(new)
+    # Edge: new evolved_from old
+    await pg.execute(
+        """
+        INSERT INTO memory_edges (from_id, to_id, edge_type, tenant_id, created_at)
+        VALUES ($1, $2, 'evolved_from', $3, NOW())
+        """,
+        new.id, old.id, TENANT,
+    )
+
+    req = RetrieveRequest(
+        tenant_id=TENANT, user_id=USER, query="where does Andrey work", k=10,
+    )
+    result = await bitemp_setup["retriever"].retrieve(req)
+    contents = [m.content for m in result.memories]
+    assert "Andrey works at Alles" not in contents, \
+        "Invalidated fact leaked via _graph_expand path"
