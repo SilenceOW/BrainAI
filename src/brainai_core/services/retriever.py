@@ -159,3 +159,61 @@ class RetrieverService:
             seen.add(m.id)
             out.append(m)
         return out
+
+    async def list_timeline(
+        self, tenant_id: str, user_id: str,
+        from_dt: "datetime | None",
+        to_dt: "datetime | None",
+        memory_types: list[MemoryType] | None,
+        include_invalidated: bool = True,
+        limit: int = 100,
+        cursor_created_at: "datetime | None" = None,
+        cursor_id=None,
+    ) -> list[Memory]:
+        """Timeline view for Control Panel. No embedding, no rerank.
+        Sorted by created_at DESC. Keyset pagination via (created_at, id).
+        """
+        types_filter = memory_types or [
+            MemoryType.SEMANTIC, MemoryType.EPISODIC,
+            MemoryType.PROCEDURAL, MemoryType.STRATEGY,
+            MemoryType.GUARDRAIL, MemoryType.PROSPECTIVE,
+        ]
+        type_values = [t.value for t in types_filter]
+
+        bit_sql, bit_params, next_idx = bitemporal_clause(
+            as_of=None, include_invalidated=include_invalidated,
+            start_param=4,
+        )
+
+        params: list = [tenant_id, user_id, type_values]
+        params.extend(bit_params)
+
+        where_extra = []
+        if from_dt is not None:
+            where_extra.append(f"AND created_at >= ${next_idx}")
+            params.append(from_dt)
+            next_idx += 1
+        if to_dt is not None:
+            where_extra.append(f"AND created_at <= ${next_idx}")
+            params.append(to_dt)
+            next_idx += 1
+        if cursor_created_at is not None and cursor_id is not None:
+            where_extra.append(
+                f"AND (created_at, id) < (${next_idx}, ${next_idx + 1})"
+            )
+            params.extend([cursor_created_at, cursor_id])
+            next_idx += 2
+
+        params.append(limit)
+        sql = f"""
+            SELECT * FROM memories
+            WHERE tenant_id=$1 AND user_id=$2
+              AND memory_type = ANY($3::memory_type[])
+              AND is_active
+              {bit_sql}
+              {' '.join(where_extra)}
+            ORDER BY created_at DESC, id DESC
+            LIMIT ${next_idx}
+        """
+        rows = await self.db.fetch(sql, *params)
+        return [_row_to_memory(r) for r in rows]

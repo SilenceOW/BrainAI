@@ -266,3 +266,41 @@ async def test_as_of_returns_state_at_timestamp(bitemp_setup):
     contents_after = [m.content for m in result_after.memories]
     assert "fact valid Jan to mid-March" not in contents_after, \
         "as_of after invalidation should exclude the fact"
+
+
+@pytest.mark.asyncio
+async def test_list_timeline_returns_chronological_history(bitemp_setup):
+    """list_timeline returns memories ordered created_at DESC, includes invalidated by default."""
+    import asyncio
+    o = bitemp_setup["o"]
+    l4 = bitemp_setup["l4"]
+
+    emb = await o.embed("timeline test")
+    inserted = []
+    for i, content in enumerate(["fact 1", "fact 2", "fact 3"]):
+        m = _make_memory(
+            content, emb,
+            valid_at=datetime(2026, 4, i + 1),
+            invalid_at=None if i < 2 else datetime(2026, 5, 1),
+        )
+        await l4.insert(m)
+        inserted.append(m)
+        await asyncio.sleep(0.01)  # ensure distinct created_at
+
+    retriever = bitemp_setup["retriever"]
+    result = await retriever.list_timeline(
+        tenant_id=TENANT, user_id=USER,
+        from_dt=datetime(2026, 1, 1),
+        to_dt=datetime(2026, 12, 31),
+        memory_types=None,
+        include_invalidated=True,
+        limit=100,
+    )
+    assert len(result) == 3
+    # Sorted DESC by created_at (most recent first)
+    timestamps = [m.created_at for m in result]
+    assert timestamps == sorted(timestamps, reverse=True)
+    # Mix of statuses
+    statuses = {m.status for m in result}
+    assert MemoryStatus.ACTIVE in statuses
+    assert MemoryStatus.INVALIDATED in statuses
