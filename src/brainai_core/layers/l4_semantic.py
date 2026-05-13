@@ -67,16 +67,23 @@ class L4SemanticStore:
             )
         return [_row_to_memory(r) for r in rows]
 
-    async def find_by_canonical_entity(self, entity: str, tenant_id: str,
-                                       user_id: str) -> list[Memory]:
-        rows = await self.db.fetch(
-            """
+    async def find_by_canonical_entity(
+        self, entity: str, tenant_id: str, user_id: str,
+        as_of: "datetime | None" = None,
+        include_invalidated: bool = False,
+    ) -> list[Memory]:
+        from brainai_core.services._bitemporal import bitemporal_clause
+
+        bit_sql, bit_params, _ = bitemporal_clause(
+            as_of, include_invalidated, start_param=4,
+        )
+        sql = f"""
             SELECT * FROM memories
             WHERE tenant_id=$1 AND user_id=$2 AND memory_type='semantic'
               AND canonical_entity = $3 AND is_active
-            """,
-            tenant_id, user_id, entity,
-        )
+              {bit_sql}
+        """
+        rows = await self.db.fetch(sql, tenant_id, user_id, entity, *bit_params)
         return [_row_to_memory(r) for r in rows]
 
     async def get_active_identity(self, tenant_id: str, user_id: str

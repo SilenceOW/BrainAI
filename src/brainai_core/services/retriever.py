@@ -49,8 +49,10 @@ class RetrieverService:
         )
 
         # Step 2: entity boost
-        candidates = await self._entity_boost(req.query, req.tenant_id,
-                                              req.user_id, candidates)
+        candidates = await self._entity_boost(
+            req.query, req.tenant_id, req.user_id, candidates,
+            req.as_of, req.include_invalidated,
+        )
 
         # Step 3: always-include
         identity = await self.l4.get_active_identity(req.tenant_id, req.user_id)
@@ -99,8 +101,8 @@ class RetrieverService:
         )
         return [_row_to_memory(r) for r in rows]
 
-    async def _entity_boost(self, query, tenant_id, user_id, candidates):
-        # Detect canonical_entity from query via variant lookup over candidates
+    async def _entity_boost(self, query, tenant_id, user_id, candidates,
+                            as_of, include_invalidated):
         q_low = query.lower()
         boost_canon: str | None = None
         best_len = 0
@@ -111,8 +113,10 @@ class RetrieverService:
                     best_len = len(v)
         if not boost_canon:
             return candidates
-        # Fetch all matching canonical_entity (independent of pool)
-        extra = await self.l4.find_by_canonical_entity(boost_canon, tenant_id, user_id)
+        extra = await self.l4.find_by_canonical_entity(
+            boost_canon, tenant_id, user_id,
+            as_of=as_of, include_invalidated=include_invalidated,
+        )
         return self._merge_and_dedupe(candidates, extra)
 
     async def _graph_expand(self, top_ids: list[str], tenant_id: str) -> list[Memory]:
