@@ -32,19 +32,11 @@ async def recall(
              if req.memory_types else None)
     rr = RetrieveRequest(
         tenant_id=tenant.id, user_id=req.user_id, query=req.query,
-        k=req.k, memory_types=types, as_of=req.references_date,
+        k=req.k, memory_types=types, as_of=req.as_of,
+        include_invalidated=req.include_invalidated,
     )
     result = await retriever.retrieve(rr)
     return RecallResponse(
-        memories=[
-            MemoryItem(
-                id=str(m.id), memory_type=m.memory_type.value,
-                content=m.content, confidence=m.confidence,
-                significance=m.significance,
-                valid_at=m.valid_at, invalid_at=m.invalid_at,
-                metadata=m.metadata,
-            )
-            for m in result.memories
-        ],
+        memories=[MemoryItem.from_memory(m) for m in result.memories],
         cost_usd=result.cost_usd, latency_ms=result.latency_ms,
     )

@@ -68,3 +68,33 @@ def test_retrieve_request_include_invalidated_field():
     )
     assert req.include_invalidated is True
     assert req.as_of is None
+
+
+def test_recall_request_accepts_references_date_alias():
+    """Backwards-compat: pilot integrators using `references_date` must still work."""
+    from brainai_api.schemas import RecallRequest
+
+    req = RecallRequest.model_validate({
+        "user_id": "u",
+        "query": "q",
+        "references_date": "2026-05-01T00:00:00Z",
+    })
+    assert req.as_of is not None
+    # Year/month/day check (timezone-aware comparison can be brittle)
+    assert req.as_of.year == 2026
+    assert req.as_of.month == 5
+    assert req.as_of.day == 1
+
+
+def test_recall_request_accepts_as_of_canonical_name():
+    """Canonical name `as_of` works directly."""
+    from brainai_api.schemas import RecallRequest
+
+    req = RecallRequest.model_validate({
+        "user_id": "u",
+        "query": "q",
+        "as_of": "2026-05-01T00:00:00Z",
+        "include_invalidated": True,
+    })
+    assert req.as_of.year == 2026
+    assert req.include_invalidated is True

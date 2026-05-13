@@ -44,14 +44,7 @@ async def list_memories(
     rows = await pg.fetch(" ".join(sql_parts), *args)
     items = [_row_to_memory(r) for r in rows]
     return {
-        "memories": [
-            MemoryItem(
-                id=str(m.id), memory_type=m.memory_type.value, content=m.content,
-                confidence=m.confidence, significance=m.significance,
-                valid_at=m.valid_at, invalid_at=m.invalid_at, metadata=m.metadata,
-            ).model_dump()
-            for m in items
-        ],
+        "memories": [MemoryItem.from_memory(m).model_dump() for m in items],
     }
 
 

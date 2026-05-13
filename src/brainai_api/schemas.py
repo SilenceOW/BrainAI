@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class MessageItem(BaseModel):
@@ -32,7 +32,10 @@ class RecallRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=50)
     memory_types: list[Literal["episodic", "semantic", "procedural",
                                 "strategy", "guardrail", "prospective"]] | None = None
-    references_date: datetime | None = None
+    as_of: datetime | None = Field(None, alias="references_date")
+    include_invalidated: bool = False
+
+    model_config = ConfigDict(populate_by_name=True)
 
 
 class MemoryItem(BaseModel):
@@ -43,7 +46,25 @@ class MemoryItem(BaseModel):
     significance: float
     valid_at: datetime | None
     invalid_at: datetime | None
+    expired_at: datetime | None = None
+    status: Literal["active", "invalidated", "expired"]
     metadata: dict
+
+    @classmethod
+    def from_memory(cls, m) -> "MemoryItem":
+        """Build MemoryItem from domain Memory, computing status field."""
+        return cls(
+            id=str(m.id),
+            memory_type=m.memory_type.value,
+            content=m.content,
+            confidence=m.confidence,
+            significance=m.significance,
+            valid_at=m.valid_at,
+            invalid_at=m.invalid_at,
+            expired_at=m.expired_at,
+            status=m.status.value,
+            metadata=m.metadata or {},
+        )
 
 
 class RecallResponse(BaseModel):
