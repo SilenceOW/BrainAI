@@ -33,21 +33,6 @@ class L6ProspectiveStore:
         )
         return r["id"]
 
-    async def retrieve_by_vector(self, query_emb: list[float], tenant_id: str,
-                                  user_id: str, k: int = 15,
-                                  ref_date: datetime | None = None) -> list[Memory]:
-        emb_str = "[" + ",".join(str(x) for x in query_emb) + "]"
-        rows = await self.db.fetch(
-            """
-            SELECT * FROM memories
-            WHERE tenant_id=$1 AND user_id=$2 AND memory_type='prospective'
-              AND is_active AND expired_at IS NULL
-            ORDER BY embedding <=> $3::vector LIMIT $4
-            """,
-            tenant_id, user_id, emb_str, k,
-        )
-        return [_row_to_memory(r) for r in rows]
-
     async def get_active_goals(self, tenant_id: str, user_id: str) -> list[Memory]:
         rows = await self.db.fetch(
             """

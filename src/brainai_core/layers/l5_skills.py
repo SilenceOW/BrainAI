@@ -1,7 +1,6 @@
 """L5 — procedural / strategy / guardrail. Phase 2: scaffold; skill_miner — Phase 4."""
 
 import json
-from datetime import datetime
 from uuid import UUID
 
 from brainai_core.adapters.postgres import PostgresAdapter
@@ -31,22 +30,6 @@ class L5SkillsStore:
             client_id,
         )
         return r["id"]
-
-    async def retrieve_by_vector(self, query_emb: list[float], tenant_id: str,
-                                  user_id: str, k: int = 15,
-                                  ref_date: datetime | None = None) -> list[Memory]:
-        emb_str = "[" + ",".join(str(x) for x in query_emb) + "]"
-        rows = await self.db.fetch(
-            """
-            SELECT * FROM memories
-            WHERE tenant_id=$1 AND user_id=$2
-              AND memory_type IN ('procedural', 'strategy', 'guardrail')
-              AND is_active AND expired_at IS NULL
-            ORDER BY embedding <=> $3::vector LIMIT $4
-            """,
-            tenant_id, user_id, emb_str, k,
-        )
-        return [_row_to_memory(r) for r in rows]
 
     async def soft_delete(self, memory_id: UUID, tenant_id: str) -> None:
         await self.db.execute(
