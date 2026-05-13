@@ -155,3 +155,9 @@ class ConsolidateRequest(BaseModel):
 class ConsolidateResponse(BaseModel):
     job_id: str
     queued_at: datetime
+
+
+class TimelineResponse(BaseModel):
+    memories: list[MemoryItem]
+    next_cursor: str | None = None
+    has_more: bool

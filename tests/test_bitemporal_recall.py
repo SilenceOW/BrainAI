@@ -304,3 +304,82 @@ async def test_list_timeline_returns_chronological_history(bitemp_setup):
     statuses = {m.status for m in result}
     assert MemoryStatus.ACTIVE in statuses
     assert MemoryStatus.INVALIDATED in statuses
+
+
+@pytest.mark.asyncio
+async def test_list_timeline_cross_tenant_isolation(bitemp_setup):
+    """Timeline service must not return data from other tenants."""
+    o = bitemp_setup["o"]
+    l4 = bitemp_setup["l4"]
+    pg = bitemp_setup["pg"]
+    retriever = bitemp_setup["retriever"]
+
+    emb = await o.embed("isolation test")
+    mine = _make_memory(
+        "my fact", emb,
+        valid_at=datetime(2026, 4, 1), invalid_at=None,
+    )
+    await l4.insert(mine)
+
+    other_id = uuid4()
+    other_emb_str = "[" + ",".join(str(x) for x in emb) + "]"
+    await pg.execute(
+        """
+        INSERT INTO memories (id, tenant_id, user_id, memory_type, content,
+            embedding, confidence, significance, source, created_at,
+            valid_at, invalid_at, updated_at, is_active)
+        VALUES ($1, 'other_tenant', $2, 'semantic', $3, $4::vector,
+                0.9, 0.7, 'direct', NOW(),
+                '2026-04-01'::timestamptz, NULL, NOW(), TRUE)
+        """,
+        other_id, USER, "OTHER tenant fact", other_emb_str,
+    )
+
+    result = await retriever.list_timeline(
+        tenant_id=TENANT, user_id=USER,
+        from_dt=None, to_dt=None, memory_types=None,
+        include_invalidated=True, limit=100,
+    )
+    contents = [m.content for m in result]
+    assert "my fact" in contents
+    assert "OTHER tenant fact" not in contents
+
+    await pg.execute("DELETE FROM memories WHERE tenant_id='other_tenant'")
+
+
+@pytest.mark.asyncio
+async def test_list_timeline_pagination(bitemp_setup):
+    """Cursor-based pagination returns disjoint pages."""
+    import asyncio
+    o = bitemp_setup["o"]
+    l4 = bitemp_setup["l4"]
+    retriever = bitemp_setup["retriever"]
+
+    emb = await o.embed("pagination test")
+    for i in range(5):
+        m = _make_memory(
+            f"fact {i}", emb,
+            valid_at=datetime(2026, 4, 1), invalid_at=None,
+        )
+        await l4.insert(m)
+        await asyncio.sleep(0.01)
+
+    page1 = await retriever.list_timeline(
+        tenant_id=TENANT, user_id=USER,
+        from_dt=None, to_dt=None, memory_types=None,
+        include_invalidated=True, limit=2,
+    )
+    assert len(page1) == 2
+
+    last = page1[-1]
+    page2 = await retriever.list_timeline(
+        tenant_id=TENANT, user_id=USER,
+        from_dt=None, to_dt=None, memory_types=None,
+        include_invalidated=True, limit=2,
+        cursor_created_at=last.created_at, cursor_id=last.id,
+    )
+    assert len(page2) == 2
+
+    ids_page1 = {m.id for m in page1}
+    ids_page2 = {m.id for m in page2}
+    assert ids_page1.isdisjoint(ids_page2), "Pages overlap"
