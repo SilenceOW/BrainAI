@@ -32,7 +32,7 @@ async def recall(
              if req.memory_types else None)
     rr = RetrieveRequest(
         tenant_id=tenant.id, user_id=req.user_id, query=req.query,
-        k=req.k, memory_types=types, references_date=req.references_date,
+        k=req.k, memory_types=types, as_of=req.references_date,
     )
     result = await retriever.retrieve(rr)
     return RecallResponse(

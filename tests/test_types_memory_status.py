@@ -46,3 +46,25 @@ def test_status_expired_takes_precedence_over_invalidated():
         expired_at=datetime(2026, 4, 2),
     )
     assert m.status == MemoryStatus.EXPIRED
+
+
+def test_retrieve_request_has_as_of_field():
+    from brainai_core.domain.types import RetrieveRequest
+
+    req = RetrieveRequest(
+        tenant_id="t", user_id="u", query="q",
+        as_of=datetime(2026, 5, 1),
+    )
+    assert req.as_of == datetime(2026, 5, 1)
+    assert req.include_invalidated is False
+
+
+def test_retrieve_request_include_invalidated_field():
+    from brainai_core.domain.types import RetrieveRequest
+
+    req = RetrieveRequest(
+        tenant_id="t", user_id="u", query="q",
+        include_invalidated=True,
+    )
+    assert req.include_invalidated is True
+    assert req.as_of is None

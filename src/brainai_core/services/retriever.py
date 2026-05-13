@@ -44,7 +44,7 @@ class RetrieverService:
         ]
         candidates = await self._vector_search(
             q_emb, req.tenant_id, req.user_id, types_filter,
-            req.references_date, req.pool_k,
+            req.as_of, req.pool_k,
         )
 
         # Step 2: entity boost

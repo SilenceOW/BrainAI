@@ -137,7 +137,8 @@ class RetrieveRequest:
     k: int = 5
     pool_k: int = 15
     memory_types: list[MemoryType] | None = None
-    references_date: datetime | None = None
+    as_of: datetime | None = None
+    include_invalidated: bool = False
 
 
 @dataclass(frozen=True)

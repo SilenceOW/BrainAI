@@ -49,7 +49,8 @@ def test_retrieve_request_defaults():
     assert r.k == 5
     assert r.pool_k == 15
     assert r.memory_types is None
-    assert r.references_date is None
+    assert r.as_of is None
+    assert r.include_invalidated is False
 
 
 def test_tenant_value_object():
