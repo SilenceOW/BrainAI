@@ -11,6 +11,7 @@ from brainai_core.layers.l3_episodic import L3EpisodicStore, _row_to_memory
 from brainai_core.layers.l4_semantic import L4SemanticStore
 from brainai_core.layers.l5_skills import L5SkillsStore
 from brainai_core.layers.l6_prospective import L6ProspectiveStore
+from brainai_core.services._bitemporal import bitemporal_clause
 from brainai_core.services.rerank import DeepSeekReranker
 
 ENTITY_BOOST = 0.2
@@ -44,7 +45,7 @@ class RetrieverService:
         ]
         candidates = await self._vector_search(
             q_emb, req.tenant_id, req.user_id, types_filter,
-            req.as_of, req.pool_k,
+            req.as_of, req.include_invalidated, req.pool_k,
         )
 
         # Step 2: entity boost
@@ -79,32 +80,23 @@ class RetrieverService:
         )
 
     async def _vector_search(self, q_emb, tenant_id, user_id, types,
-                              ref_date, k) -> list[Memory]:
+                              as_of, include_invalidated, k) -> list[Memory]:
+        bit_sql, bit_params, next_idx = bitemporal_clause(
+            as_of, include_invalidated, start_param=5,
+        )
         emb_str = "[" + ",".join(str(x) for x in q_emb) + "]"
         type_values = [t.value for t in types]
-        if ref_date:
-            rows = await self.db.fetch(
-                """
-                SELECT * FROM memories
-                WHERE tenant_id=$1 AND user_id=$2 AND memory_type = ANY($3::memory_type[])
-                  AND is_active AND expired_at IS NULL AND confidence >= 0.4
-                  AND (valid_at IS NULL OR valid_at <= $5)
-                  AND (invalid_at IS NULL OR invalid_at > $5)
-                ORDER BY embedding <=> $4::vector LIMIT $6
-                """,
-                tenant_id, user_id, type_values, emb_str, ref_date, k,
-            )
-        else:
-            rows = await self.db.fetch(
-                """
-                SELECT * FROM memories
-                WHERE tenant_id=$1 AND user_id=$2 AND memory_type = ANY($3::memory_type[])
-                  AND is_active AND expired_at IS NULL AND confidence >= 0.4
-                  AND (invalid_at IS NULL OR invalid_at > NOW())
-                ORDER BY embedding <=> $4::vector LIMIT $5
-                """,
-                tenant_id, user_id, type_values, emb_str, k,
-            )
+        sql = f"""
+            SELECT * FROM memories
+            WHERE tenant_id=$1 AND user_id=$2 AND memory_type = ANY($3::memory_type[])
+              AND is_active AND expired_at IS NULL AND confidence >= 0.4
+              {bit_sql}
+            ORDER BY embedding <=> $4::vector LIMIT ${next_idx}
+        """
+        rows = await self.db.fetch(
+            sql,
+            tenant_id, user_id, type_values, emb_str, *bit_params, k,
+        )
         return [_row_to_memory(r) for r in rows]
 
     async def _entity_boost(self, query, tenant_id, user_id, candidates):
