@@ -39,6 +39,7 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = ["src"]
 markers = [
     "weekly_real_llm: real-LLM tests, run weekly (~$1 per run)",
     "security: black-box adversarial tests against the v0.2 REST API surface — runs nightly + before any release tag, NOT in default CI",
