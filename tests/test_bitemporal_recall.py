@@ -193,3 +193,76 @@ async def test_get_active_goals_excludes_retracted(bitemp_setup):
     assert "сдать ЕГЭ по математике" in contents
     assert "сдать ОГЭ" not in contents, \
         "Retracted prospective goal leaked"
+
+
+@pytest.mark.asyncio
+async def test_include_invalidated_returns_all_with_correct_status(bitemp_setup):
+    """Scenario B: include_invalidated=True returns active AND invalidated.
+    Each memory must have correct .status property."""
+    o = bitemp_setup["o"]
+    l4 = bitemp_setup["l4"]
+
+    emb = await o.embed("test fact")
+    active = _make_memory(
+        "active fact A", emb,
+        valid_at=datetime(2026, 4, 1), invalid_at=None,
+        canonical_entity="X",
+    )
+    invalidated = _make_memory(
+        "invalidated fact B", emb,
+        valid_at=datetime(2026, 3, 1),
+        invalid_at=datetime(2026, 4, 1),
+        canonical_entity="X",
+    )
+    await l4.insert(active)
+    await l4.insert(invalidated)
+
+    req = RetrieveRequest(
+        tenant_id=TENANT, user_id=USER,
+        query="fact about X", k=10,
+        include_invalidated=True,
+    )
+    result = await bitemp_setup["retriever"].retrieve(req)
+    statuses = {m.content: m.status for m in result.memories}
+    assert "active fact A" in statuses
+    assert "invalidated fact B" in statuses
+    assert statuses["active fact A"] == MemoryStatus.ACTIVE
+    assert statuses["invalidated fact B"] == MemoryStatus.INVALIDATED
+
+
+@pytest.mark.asyncio
+async def test_as_of_returns_state_at_timestamp(bitemp_setup):
+    """Scenario C: as_of=T returns facts that were active at T."""
+    o = bitemp_setup["o"]
+    l4 = bitemp_setup["l4"]
+
+    emb = await o.embed("temporal fact")
+    m = _make_memory(
+        "fact valid Jan to mid-March", emb,
+        valid_at=datetime(2026, 1, 1),
+        invalid_at=datetime(2026, 3, 15),
+        canonical_entity="temporal",
+    )
+    await l4.insert(m)
+
+    # Query as_of inside the valid window
+    req_inside = RetrieveRequest(
+        tenant_id=TENANT, user_id=USER,
+        query="temporal", k=10,
+        as_of=datetime(2026, 2, 1),
+    )
+    result_inside = await bitemp_setup["retriever"].retrieve(req_inside)
+    contents = [m.content for m in result_inside.memories]
+    assert "fact valid Jan to mid-March" in contents, \
+        "as_of inside valid window should return the fact"
+
+    # Query as_of after the valid window
+    req_after = RetrieveRequest(
+        tenant_id=TENANT, user_id=USER,
+        query="temporal", k=10,
+        as_of=datetime(2026, 4, 1),
+    )
+    result_after = await bitemp_setup["retriever"].retrieve(req_after)
+    contents_after = [m.content for m in result_after.memories]
+    assert "fact valid Jan to mid-March" not in contents_after, \
+        "as_of after invalidation should exclude the fact"
