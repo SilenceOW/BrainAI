@@ -165,3 +165,27 @@ class TimelineResponse(BaseModel):
     memories: list[MemoryItem]
     next_cursor: str | None = None
     has_more: bool
+
+
+# ── Phase 1.5 Task 7b: bitemporal event stream ────────────────────────────
+
+class TimelineEvent(BaseModel):
+    """One discrete memory lifecycle event (created or retracted).
+
+    ``timestamp`` is the valid-time anchor of the event:
+      - 'created'   → memory.valid_at if set, else memory.created_at
+      - 'retracted' → memory.invalid_at
+
+    ``transaction_time`` is the system-time when the fact was recorded
+    (always memory.created_at for 'created'; memory.invalid_at for 'retracted').
+    """
+    timestamp: datetime
+    event_type: Literal["created", "retracted"]
+    memory_id: str
+    memory: MemoryItem
+    transaction_time: datetime
+
+
+class TimelineEventsResponse(BaseModel):
+    user_id: str
+    events: list[TimelineEvent]

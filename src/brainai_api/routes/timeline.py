@@ -1,15 +1,22 @@
-"""Timeline endpoint for Memory Timeline UI in Control Panel."""
+"""Timeline endpoints for Memory Timeline UI in Control Panel.
+
+Routes:
+  GET /v1/memories/{user_id}/timeline        — cursor-paginated flat list
+  GET /v1/memories/{user_id}/timeline/events — discrete event stream (created/retracted)
+"""
 
 import base64
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from brainai_api.deps import auth_required, get_retriever
-from brainai_api.schemas import MemoryItem, TimelineResponse
-from brainai_core.domain.types import MemoryType, Tenant
+from brainai_api.schemas import (
+    MemoryItem, TimelineEvent, TimelineEventsResponse, TimelineResponse,
+)
+from brainai_core.domain.types import MemoryStatus, MemoryType, Tenant
 from brainai_core.services.retriever import RetrieverService
 
 router = APIRouter()
@@ -87,3 +94,83 @@ async def get_timeline(
         next_cursor=next_cursor,
         has_more=has_more,
     )
+
+
+@router.get(
+    "/v1/memories/{user_id}/timeline/events",
+    response_model=TimelineEventsResponse,
+)
+async def get_timeline_events(
+    user_id: str,
+    since: datetime | None = Query(None, description="ISO 8601 lower bound (inclusive) on event timestamp"),
+    limit: int = Query(500, ge=1, le=5000),
+    tenant: Tenant = Depends(auth_required),
+    retriever: RetrieverService = Depends(get_retriever),
+) -> TimelineEventsResponse:
+    """Return a discrete event stream for a user's memory history.
+
+    Each memory contributes:
+      - A 'created' event at valid_at (or created_at if valid_at is None).
+      - A 'retracted' event at invalid_at if the memory is invalidated/expired.
+
+    Events are sorted by timestamp ascending and filtered by ``since`` if given.
+    Consolidation and decay events are out of scope for v1 (Phase 3).
+    """
+    # Fetch all memories for this user, including invalidated/expired ones
+    raw = await retriever.list_timeline(
+        tenant_id=tenant.id,
+        user_id=user_id,
+        from_dt=None,
+        to_dt=None,
+        memory_types=None,
+        include_invalidated=True,
+        limit=limit * 2 + 1,  # over-fetch: each memory may produce 2 events
+    )
+
+    _retracted_statuses = {MemoryStatus.INVALIDATED, MemoryStatus.EXPIRED}
+
+    events: list[TimelineEvent] = []
+    for m in raw:
+        item = MemoryItem.from_memory(m)
+        mid = str(m.id)
+
+        # 'created' event: valid-time anchor = valid_at OR created_at
+        created_ts: datetime = m.valid_at if m.valid_at is not None else m.created_at
+        events.append(TimelineEvent(
+            timestamp=created_ts,
+            event_type="created",
+            memory_id=mid,
+            memory=item,
+            transaction_time=m.created_at,
+        ))
+
+        # 'retracted' event: only if memory has been invalidated or expired
+        if m.invalid_at is not None and m.status in _retracted_statuses:
+            events.append(TimelineEvent(
+                timestamp=m.invalid_at,
+                event_type="retracted",
+                memory_id=mid,
+                memory=item,
+                transaction_time=m.invalid_at,
+            ))
+
+    # Sort by timestamp ascending (bitemporal valid-time order)
+    events.sort(key=lambda e: e.timestamp)
+
+    # Apply since= filter (inclusive lower bound)
+    if since is not None:
+        # Normalise naive datetimes to UTC so comparison is always tz-aware
+        since_aware = since if since.tzinfo is not None else since.replace(tzinfo=timezone.utc)
+        events = [
+            e for e in events
+            if (
+                e.timestamp
+                if e.timestamp.tzinfo is not None
+                else e.timestamp.replace(tzinfo=timezone.utc)
+            ) >= since_aware
+        ]
+
+    # Apply limit
+    events = events[:limit]
+
+    return TimelineEventsResponse(user_id=user_id, events=events)
