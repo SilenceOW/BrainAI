@@ -1,0 +1,44 @@
+# ── Stage 1: dependency resolver ─────────────────────────────────────────────
+FROM python:3.12-slim AS deps
+
+WORKDIR /app
+
+# Install uv
+RUN pip install --no-cache-dir uv==0.6.14
+
+# Copy manifests + source (uv_build backend requires src/ and README.md present
+# to build the local package during `uv sync`; see pyproject.toml)
+COPY pyproject.toml uv.lock README.md ./
+COPY src/ ./src/
+
+# Install production deps into the project venv
+RUN uv sync --frozen --no-dev
+
+# ── Stage 2: runtime ──────────────────────────────────────────────────────────
+FROM python:3.12-slim AS runtime
+
+WORKDIR /app
+
+# Install uv in runtime stage (needed for `uv run`)
+RUN pip install --no-cache-dir uv==0.6.14
+
+# Copy venv + manifests from deps stage
+COPY --from=deps /app/.venv /app/.venv
+COPY --from=deps /app/pyproject.toml /app/pyproject.toml
+COPY --from=deps /app/uv.lock /app/uv.lock
+
+# Copy application source only — no tests, no scripts, no experiments
+COPY src/ ./src/
+
+ENV PYTHONPATH=/app/src
+ENV VIRTUAL_ENV=/app/.venv
+ENV PATH="/app/.venv/bin:$PATH"
+
+EXPOSE 8080
+
+# 2 workers is right for a CX11 (1 vCPU / 2 GB); bump if you upgrade.
+CMD ["uv", "run", "uvicorn", "brainai_api.app:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8080", \
+     "--workers", "2", \
+     "--loop", "uvloop"]
