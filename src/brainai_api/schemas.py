@@ -1,7 +1,7 @@
 """Pydantic v2 request/response models for the BrainAI API."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -48,7 +48,9 @@ class MemoryItem(BaseModel):
     invalid_at: datetime | None
     expired_at: datetime | None = None
     status: Literal["active", "invalidated", "expired"]
-    metadata: dict
+    canonical_entity: str | None = None
+    entity_variants: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
     @classmethod
     def from_memory(cls, m) -> "MemoryItem":
@@ -63,6 +65,8 @@ class MemoryItem(BaseModel):
             invalid_at=m.invalid_at,
             expired_at=m.expired_at,
             status=m.status.value,
+            canonical_entity=m.canonical_entity,
+            entity_variants=list(m.entity_variants) if m.entity_variants else [],
             metadata=m.metadata or {},
         )
 
