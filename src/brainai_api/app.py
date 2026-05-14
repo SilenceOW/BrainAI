@@ -14,7 +14,7 @@ from brainai_core.adapters.redis_adapter import RedisJobQueue
 from brainai_core.services.privacy_aggregator import PrivacyAggregator
 from brainai_api.deps import set_globals
 from brainai_api.routes import (
-    consolidate, health, jobs, memories, messages, recall, timeline,
+    consolidate, cost_events, health, jobs, memories, messages, recall, timeline,
 )
 
 _BODY_SIZE_LIMIT = 1_048_576  # 1 MB — V6.4 body-size cap
@@ -75,3 +75,4 @@ app.include_router(consolidate.router, prefix="/v1")
 app.include_router(jobs.router, prefix="/v1")
 app.include_router(health.router, prefix="/v1")
 app.include_router(timeline.router)
+app.include_router(cost_events.router, prefix="/v1")
