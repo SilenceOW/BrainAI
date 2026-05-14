@@ -27,6 +27,8 @@ load_dotenv()
 
 # Fake 1536-dim embedding — saves cost, sufficient for demo (no semantic search needed)
 ZERO_EMBEDDING: list[float] = [0.0] * 1536
+# Pre-serialized string form for pgvector (asyncpg requires $x::vector with string input)
+ZERO_EMBEDDING_STR: str = "[" + ",".join(["0.0"] * 1536) + "]"
 
 # Tenant IDs for demo archetypes
 TENANT_MAP: dict[str, str] = {
@@ -43,6 +45,7 @@ def ts(iso: str) -> datetime:
 
 async def upsert_memory(pool: Any, mem: dict) -> None:
     """Insert memory row; on conflict (id) do nothing (idempotent)."""
+    import json
     tenant_id = TENANT_MAP.get(mem["user_id"], "default")
     async with pool.acquire() as con:
         await con.execute(
@@ -54,10 +57,10 @@ async def upsert_memory(pool: Any, mem: dict) -> None:
                 canonical_entity, entity_variants, metadata,
                 last_referenced, reference_count, is_active, source_l2_ids
             ) VALUES (
-                $1,$2,$3,$4,$5,$6,
+                $1,$2,$3,$4,$5,$6::vector,
                 $7,$8,$9,
                 $10,$11,$12,$13,$14,
-                $15,$16,$17,
+                $15,$16,$17::jsonb,
                 $18,$19,$20,$21
             )
             ON CONFLICT (id) DO NOTHING
@@ -67,7 +70,7 @@ async def upsert_memory(pool: Any, mem: dict) -> None:
             tenant_id,
             mem["memory_type"],
             mem["content"],
-            ZERO_EMBEDDING,
+            ZERO_EMBEDDING_STR,
             mem.get("confidence", 0.9),
             mem.get("significance", 0.5),
             mem.get("source", "inferred"),
@@ -78,7 +81,7 @@ async def upsert_memory(pool: Any, mem: dict) -> None:
             ts(mem.get("valid_at", "2025-09-15T00:00:00Z")),
             mem.get("canonical_entity"),
             mem.get("entity_variants", []),
-            mem.get("metadata", {}),
+            json.dumps(mem.get("metadata", {})),
             None,  # last_referenced
             0,
             mem.get("invalid_at") is None,  # is_active
