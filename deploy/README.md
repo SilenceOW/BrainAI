@@ -126,11 +126,11 @@ cd /opt/brainai/code/deploy
 
 # Create a demo tenant + get an API key
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec api \
-  uv run python scripts/create_demo_tenant.py
+  python scripts/create_demo_tenant.py
 
 # Optional: load demo memories
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec api \
-  uv run python scripts/seed_demo_data.py
+  python scripts/seed_demo_data.py
 ```
 
 **Important:** `create_demo_tenant.py` prints an API key. Copy it — you will not see it again.

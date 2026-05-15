@@ -19,16 +19,18 @@ FROM python:3.12-slim AS runtime
 
 WORKDIR /app
 
-# Install uv in runtime stage (needed for `uv run`)
-RUN pip install --no-cache-dir uv==0.6.14
-
-# Copy venv + manifests from deps stage
+# Copy venv + manifests + README from deps stage
+# README.md is required by uv_build if anything triggers an editable rebuild.
 COPY --from=deps /app/.venv /app/.venv
 COPY --from=deps /app/pyproject.toml /app/pyproject.toml
 COPY --from=deps /app/uv.lock /app/uv.lock
+COPY --from=deps /app/README.md /app/README.md
 
-# Copy application source only — no tests, no scripts, no experiments
+# Copy application source + scripts (scripts are used for seeding / admin tasks
+# via `docker compose exec api python scripts/<name>.py`).
 COPY src/ ./src/
+COPY scripts/ ./scripts/
+COPY db/ ./db/
 
 ENV PYTHONPATH=/app/src
 ENV VIRTUAL_ENV=/app/.venv
@@ -36,8 +38,11 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 8080
 
+# Run uvicorn directly from the venv — no `uv run` wrapper at runtime
+# (avoids attempted re-sync which would need uv installed in this stage and
+# would needlessly rebuild the editable install on every container start).
 # 2 workers is right for a CX11 (1 vCPU / 2 GB); bump if you upgrade.
-CMD ["uv", "run", "uvicorn", "brainai_api.app:app", \
+CMD ["uvicorn", "brainai_api.app:app", \
      "--host", "0.0.0.0", \
      "--port", "8080", \
      "--workers", "2", \
