@@ -151,7 +151,12 @@ async def seed_one(
                     mem.get("canonical_entity"),
                     list(mem.get("entity_variants", [])),
                     json.dumps(mem.get("metadata", {})),
-                    bool(mem.get("is_active", True)),
+                    # is_active is a lifecycle flag (soft-delete) and is
+                    # independent of bitemporal retraction. Retracted memories
+                    # (invalid_at NOT NULL) must remain is_active=TRUE so the
+                    # timeline endpoint includes them in the audit trail.
+                    # Status="invalidated" is derived from invalid_at alone.
+                    True,
                 )
                 key = mem["content"][:80]
                 content_map[key] = mid
