@@ -455,3 +455,101 @@ V5.3 recall 0.07→1.00, V5.2 accuracy 74%→100%, **0% false-positive rate**,
 
 Spec: `docs/superpowers/specs/2026-04-27-privacy-filter-v2-design.md` (BrainAI-level).
 Experiment: `experiments/b5_privacy_filter/REPORT.md`.
+
+## v0.3 — Bitemporal Recall + Control Panel APIs
+
+v0.3 closes the ghost-fact retrieval leaks (B5), adds three Control Panel
+APIs (timeline, cost events, brain status), ships demo seed data for three
+user archetypes, and bundles a one-command production deploy package for
+Hetzner CX11.
+
+### Bitemporal Recall
+
+Recall now returns memories with full bitemporal context (`valid_at`,
+`invalid_at`) and respects retraction state across every retrieval path
+(vector search, entity boost, graph expansion). A shared SQL helper
+(`src/brainai_core/services/_bitemporal.py`) routes every path through the
+same filter so retracted facts can no longer leak in via secondary lookups.
+
+`POST /v1/recall` request additions:
+
+- `as_of` (ISO datetime, optional) — replay recall as it would have been at
+  this point in time. `references_date` is preserved as an alias for
+  backwards compatibility.
+- `include_invalidated` (bool, default `false`) — surface memories whose
+  `invalid_at` has elapsed; their `status` field tells the caller why.
+
+`MemoryItem` response additions:
+
+- `status` — `"active"` / `"invalidated"` / `"expired"`.
+- `canonical_entity`, `entity_variants`, `metadata` are now exposed alongside
+  the existing fields.
+
+Regression coverage: `tests/test_bitemporal_recall.py` (385 lines, scenarios
+A/B/C) + `tests/fixtures/recall_ghost_fact_scenario.json`.
+
+### Timeline API — `GET /v1/memories/{user_id}/timeline`
+
+```bash
+curl "http://localhost:8080/v1/memories/user_42/timeline?limit=50" \
+  -H "Authorization: Bearer brainai_..."
+```
+
+Returns the user's memories in keyset-paginated order. Optional filters:
+`from` / `to` (ISO datetime), `memory_types` (comma-separated), and `cursor`
+for the next page.
+
+The events variant — `GET /v1/memories/{user_id}/timeline/events` — emits
+`created` and `retracted` events for the Control Panel activity feed.
+
+### Cost Events API — `GET /v1/cost-events`
+
+```bash
+curl "http://localhost:8080/v1/cost-events?org_slug=demo&days=30" \
+  -H "Authorization: Bearer brainai_..."
+```
+
+Returns three breakdowns (by stage, by agent, by model) for the last `days`
+(1 ≤ N ≤ 365). Backed by a new `cost_events` table
+(`db/migrate_v03_cost_events.sql`) populated through
+`src/brainai_core/cost_events.py`.
+
+### Brain Status API — `GET /v1/brain/status` (with optional SSE)
+
+```bash
+# Snapshot
+curl http://localhost:8080/v1/brain/status \
+  -H "Authorization: Bearer brainai_..."
+
+# Server-sent particle stream (60s default TTL, max 600s)
+curl -N "http://localhost:8080/v1/brain/status?stream=true&ttl_seconds=120" \
+  -H "Authorization: Bearer brainai_..."
+```
+
+The streaming mode powers the Control Panel's live activity visualization.
+
+### Demo seed data
+
+Three archetype profiles (Ellie Martinez, James Whitfield, Masha Volkova) —
+130 memories and 71 edges total — loadable into a fresh tenant for Control
+Panel demos:
+
+```bash
+uv run python scripts/create_demo_tenant.py    # creates tenant + prints API key
+uv run python scripts/seed_demo_data_v2.py     # loads memories + edges
+```
+
+Source data lives in `scripts/seed_data/*.json` (denormalized edges,
+JSON-driven). Smoke tests: `tests/test_seed_demo_data.py` (25 tests).
+
+### Production deploy (Hetzner + Caddy)
+
+See `deploy/README.md` for the full step-by-step walkthrough (DNS, server
+prep, TLS via Caddy, migrations, verification). After first deploy:
+
+```bash
+cd /opt/brainai/code/deploy && bash deploy.sh
+```
+
+The script is idempotent — it re-applies migrations (`IF NOT EXISTS` /
+`DO NOTHING`) and rebuilds only the API layer on subsequent runs.
