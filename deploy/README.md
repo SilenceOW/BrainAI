@@ -125,11 +125,11 @@ After deploy.sh finishes, run:
 cd /opt/brainai/code/deploy
 
 # Create a demo tenant + get an API key
-docker compose -f docker-compose.prod.yml exec api \
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec api \
   uv run python scripts/create_demo_tenant.py
 
 # Optional: load demo memories
-docker compose -f docker-compose.prod.yml exec api \
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec api \
   uv run python scripts/seed_demo_data.py
 ```
 
@@ -193,7 +193,7 @@ dig +short api.brain-ai.space   # must show 185.185.142.8
 ```bash
 ss -tlnp | grep -E ':80|:443'
 # Kill whatever is holding the port, then:
-docker compose -f docker-compose.prod.yml restart caddy
+docker compose --env-file .env.prod -f docker-compose.prod.yml restart caddy
 ```
 
 ### pgvector extension missing / migrations fail
@@ -203,20 +203,20 @@ Symptom: `could not open extension control file` or `function vector_in not foun
 Fix: make sure the image is `pgvector/pgvector:pg16` (not plain `postgres:16`). The dev compose file already uses this image, as does the prod compose.
 
 ```bash
-docker compose -f docker-compose.prod.yml images postgres
+docker compose --env-file .env.prod -f docker-compose.prod.yml images postgres
 # Should show: pgvector/pgvector:pg16 (or pg16-*-bookworm)
 ```
 
 ### API container exits immediately
 
 ```bash
-docker compose -f docker-compose.prod.yml logs api
+docker compose --env-file .env.prod -f docker-compose.prod.yml logs api
 ```
 
 Common causes:
 - `DATABASE_URL` has wrong password or hostname — make sure `.env.prod` has `@postgres:5432` (Docker network hostname), not `localhost`.
 - `OPENROUTER_API_KEY` is missing or blank.
-- Python import error — rebuild: `docker compose -f docker-compose.prod.yml build --no-cache api`
+- Python import error — rebuild: `docker compose --env-file .env.prod -f docker-compose.prod.yml build --no-cache api`
 
 ### Redis OOM
 
@@ -225,7 +225,7 @@ The compose file sets `maxmemory 256mb` with `allkeys-lru` eviction. On CX11 (2 
 ### Check which migrations were applied
 
 ```bash
-docker compose -f docker-compose.prod.yml exec postgres \
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec postgres \
   psql -U brainai -d brainai -c "\dt"
 ```
 
@@ -242,25 +242,25 @@ The 7 migration files create/modify these tables (in order):
 
 ```bash
 # All services
-docker compose -f docker-compose.prod.yml logs -f
+docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f
 
 # API only
-docker compose -f docker-compose.prod.yml logs -f api
+docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f api
 
 # Caddy (TLS cert status)
-docker compose -f docker-compose.prod.yml logs -f caddy
+docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f caddy
 ```
 
 ### Restart a single service
 
 ```bash
-docker compose -f docker-compose.prod.yml restart api
+docker compose --env-file .env.prod -f docker-compose.prod.yml restart api
 ```
 
 ### Full teardown (destroys data — destructive!)
 
 ```bash
-docker compose -f docker-compose.prod.yml down -v
+docker compose --env-file .env.prod -f docker-compose.prod.yml down -v
 # -v removes named volumes (postgres_data etc.) — all data will be gone
 ```
 

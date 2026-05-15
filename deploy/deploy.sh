@@ -5,7 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CODE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-COMPOSE="docker compose -f ${SCRIPT_DIR}/docker-compose.prod.yml"
+COMPOSE="docker compose --env-file ${SCRIPT_DIR}/.env.prod -f ${SCRIPT_DIR}/docker-compose.prod.yml"
 
 # ── Sanity checks ─────────────────────────────────────────────────────────────
 if [[ ! -f "${SCRIPT_DIR}/.env.prod" ]]; then
