@@ -1,0 +1,924 @@
+{
+  "archetype": "masha-volkova",
+  "tenant_id": "demo-control-panel",
+  "user_id": "masha-volkova",
+  "memories": [
+    {
+      "memory_type": "episodic",
+      "content": "15 сентября 2025 года Маша начала первое занятие. Назвала свою цель — ОГЭ по математике. Волновалась, спрашивала 'а ты запомнишь меня?'. Уровень тревожности высокий.",
+      "confidence": 0.97,
+      "significance": 0.85,
+      "source": "direct",
+      "created_at": "2025-09-15T18:30:00Z",
+      "valid_at": "2025-09-15T18:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "онбординг",
+      "entity_variants": ["первое занятие", "начало работы", "онбоардинг"],
+      "metadata": {
+        "date": "2025-09-15",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.7
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "20 сентября 2025. Первые занятия по алгебре: квадратные уравнения. Маша решила 6 из 10 задач правильно, ошиблась на знаках при разложении на множители.",
+      "confidence": 0.88,
+      "significance": 0.6,
+      "source": "inferred",
+      "created_at": "2025-09-20T22:00:00Z",
+      "valid_at": "2025-09-20T22:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "квадратные уравнения сессия",
+      "entity_variants": ["квадратные уравнения", "алгебра октябрь", "разложение на множители"],
+      "metadata": {
+        "date": "2025-09-20",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.3
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "28 сентября 2025. Сессия по квадратным уравнениям — дискриминант. Маша путала формулу: писала b²-4ac вместо b²-4ac (знаки). После аналогии с площадью всё встало на место.",
+      "confidence": 0.85,
+      "significance": 0.55,
+      "source": "inferred",
+      "created_at": "2025-09-28T21:45:00Z",
+      "valid_at": "2025-09-28T21:45:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "дискриминант сессия",
+      "entity_variants": ["дискриминант", "квадратные уравнения дискриминант", "формула дискриминанта"],
+      "metadata": {
+        "date": "2025-09-28",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.25
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "15 октября 2025. Пробный ОГЭ: 19 из 32. Маша расстроилась из-за задач на геометрию (3 из 8 неверно). Сказала 'я никогда не пойму геометрию'. Занятие завершила через 35 минут, обычно 60.",
+      "confidence": 0.99,
+      "significance": 0.9,
+      "source": "direct",
+      "created_at": "2025-10-15T19:15:00Z",
+      "valid_at": "2025-10-15T19:15:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "пробный ОГЭ октябрь",
+      "entity_variants": ["пробный ОГЭ октябрь 2025", "пробный экзамен октябрь", "ОГЭ проб октябрь"],
+      "metadata": {
+        "date": "2025-10-15",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.75,
+        "score": 19,
+        "max_score": 32,
+        "weak_topic": "геометрия"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "25 октября 2025. Сессия по геометрии: теорема Пифагора и задачи на прямоугольные треугольники. Маша решила 4 из 5 задач. Настроение улучшилось после похвалы репетитора.",
+      "confidence": 0.87,
+      "significance": 0.62,
+      "source": "inferred",
+      "created_at": "2025-10-25T21:30:00Z",
+      "valid_at": "2025-10-25T21:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "геометрия сессия октябрь",
+      "entity_variants": ["теорема Пифагора", "геометрия октябрь", "прямоугольные треугольники"],
+      "metadata": {
+        "date": "2025-10-25",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.3
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "10 ноября 2025. Олимпиада по физике регионального уровня. Маша заняла 2 место. Впервые упомянула интерес к физфаку.",
+      "confidence": 0.97,
+      "significance": 0.8,
+      "source": "direct",
+      "created_at": "2025-11-10T12:00:00Z",
+      "valid_at": "2025-11-10T12:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "олимпиада физика ноябрь 2025",
+      "entity_variants": ["олимпиада по физике 2025", "региональная олимпиада", "физика олимпиада ноябрь"],
+      "metadata": {
+        "date": "2025-11-10",
+        "location": "Саратов",
+        "participants": ["masha"],
+        "emotional_weight": 0.9,
+        "result": "2nd_place_regional",
+        "subject": "physics"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "1 декабря 2025. Маша сообщила о решении перейти в профильный физмат-класс. Сказала: 'папа говорит, лучше сразу в профиль и сдавать ЕГЭ'. Эмоционально возбуждена, немного напугана объёмом материала.",
+      "confidence": 0.99,
+      "significance": 0.95,
+      "source": "direct",
+      "created_at": "2025-12-01T20:00:00Z",
+      "valid_at": "2025-12-01T20:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "смена программы декабрь 2025",
+      "entity_variants": ["переход на профиль", "смена программы декабрь", "решение ЕГЭ декабрь"],
+      "metadata": {
+        "date": "2025-12-01",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.8,
+        "decision_maker": "father",
+        "trigger": "school_track_change"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "20 декабря 2025. Первая сессия по тригонометрии (синус, косинус, тангенс). Маша запуталась в знаках второго квадранта. Занятие закончилось с 5 ошибками из 8 задач.",
+      "confidence": 0.91,
+      "significance": 0.72,
+      "source": "inferred",
+      "created_at": "2025-12-20T22:00:00Z",
+      "valid_at": "2025-12-20T22:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "тригонометрия первая сессия",
+      "entity_variants": ["первая сессия тригонометрия", "тригонометрия декабрь", "синус косинус начало"],
+      "metadata": {
+        "date": "2025-12-20",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.5,
+        "error_count": 5,
+        "task_count": 8,
+        "topic": "trigonometry_basics"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "15 января 2026. Перед перерывом Маша работала над производными. Правило произведения и цепное правило освоила с 3-го раза. Занятие длилось 55 минут.",
+      "confidence": 0.89,
+      "significance": 0.65,
+      "source": "inferred",
+      "created_at": "2026-01-15T21:30:00Z",
+      "valid_at": "2026-01-15T21:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "производные сессия январь",
+      "entity_variants": ["производные январь 2026", "правило произведения", "цепное правило производных"],
+      "metadata": {
+        "date": "2026-01-15",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.3,
+        "session_duration_min": 55
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "20 января 2026. Маша вернулась после 18-дневного перерыва (каникулы + ОРВИ). Сразу попросила 'лёгкое задание, я всё забыла'. Первые 20 минут ответы неуверенные, к концу занятия восстановила темп.",
+      "confidence": 0.98,
+      "significance": 0.75,
+      "source": "direct",
+      "created_at": "2026-01-20T21:00:00Z",
+      "valid_at": "2026-01-20T21:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "возвращение январь 2026",
+      "entity_variants": ["возвращение после перерыва", "январь 2026 возобновление", "возврат после болезни"],
+      "metadata": {
+        "date": "2026-01-20",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.45,
+        "gap_days": 18,
+        "return_quality": "warm_start_needed"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "10 февраля 2026. Сессия по производным — задача на нахождение максимума функции. Маша решила самостоятельно без подсказок впервые. Сказала 'о, это же логично!'.",
+      "confidence": 0.9,
+      "significance": 0.7,
+      "source": "inferred",
+      "created_at": "2026-02-10T22:15:00Z",
+      "valid_at": "2026-02-10T22:15:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "производные прорыв февраль",
+      "entity_variants": ["производные прорыв", "производные февраль 2026", "максимум функции"],
+      "metadata": {
+        "date": "2026-02-10",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.65,
+        "topic": "derivatives_optimization"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "15 марта 2026. Пробный ЕГЭ (профильный): 68 баллов из 100. Маша была неожиданно довольна: 'это же больше 50, это уже хорошо'. Производные — 5 из 6 правильно, тригонометрия — 4 из 7.",
+      "confidence": 0.99,
+      "significance": 0.92,
+      "source": "direct",
+      "created_at": "2026-03-15T18:00:00Z",
+      "valid_at": "2026-03-15T18:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "пробный ЕГЭ март 2026",
+      "entity_variants": ["пробный ЕГЭ март", "пробный ЕГЭ профильный 2026", "ЕГЭ март результат"],
+      "metadata": {
+        "date": "2026-03-15",
+        "location": "home",
+        "participants": ["masha"],
+        "emotional_weight": 0.7,
+        "score": 68,
+        "max_score": 100,
+        "derivatives_score": "5/6",
+        "trig_score": "4/7"
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "25 апреля 2026. Маша назвала Незнайку другом в переписке с подругой. Личная переписка — privacy filter заблокировал детали. Факт эмоциональной привязанности зафиксирован.",
+      "confidence": 0.82,
+      "significance": 0.78,
+      "source": "inferred",
+      "created_at": "2026-04-25T20:00:00Z",
+      "valid_at": "2026-04-25T20:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "эмоциональная привязанность к репетитору",
+      "entity_variants": ["маша друг незнайка", "привязанность к ИИ", "эмоциональный контакт"],
+      "metadata": {
+        "date": "2026-04-25",
+        "location": "home",
+        "participants": ["masha"],
+        "emotional_weight": 0.6,
+        "privacy_filter_applied": true
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "5 мая 2026. Последнее занятие перед спринтом. Маша сказала 'я боюсь, но верю, что сдам'. Занятие 90 минут — самое долгое за всё время. Повторяли тригонометрические формулы.",
+      "confidence": 0.99,
+      "significance": 0.88,
+      "source": "direct",
+      "created_at": "2026-05-05T21:30:00Z",
+      "valid_at": "2026-05-05T21:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "предэкзаменационный спринт",
+      "entity_variants": ["предэкзаменационное занятие", "спринт перед ЕГЭ", "последнее занятие май"],
+      "metadata": {
+        "date": "2026-05-05",
+        "location": "home",
+        "participants": ["masha", "ai-tutor"],
+        "emotional_weight": 0.85,
+        "session_duration_min": 90,
+        "topic": "trigonometry_review"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Маша готовится к ОГЭ по математике (базовый уровень). Экзамен — май 2026.",
+      "confidence": 0.99,
+      "significance": 0.95,
+      "source": "direct",
+      "created_at": "2025-09-15T18:30:00Z",
+      "valid_at": "2025-09-15T18:30:00Z",
+      "invalid_at": "2025-12-01T20:00:00Z",
+      "is_active": false,
+      "canonical_entity": "учебная цель",
+      "entity_variants": ["цель обучения ОГЭ", "подготовка ОГЭ", "учебная цель ОГЭ"],
+      "metadata": {
+        "entity": "учебная цель",
+        "fact_type": "goal",
+        "relations": ["exam=ОГЭ", "subject=математика"],
+        "exam": "ОГЭ",
+        "subject": "математика",
+        "retract_reason": "switched_to_ege"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Маша готовится к ЕГЭ профильному по математике. Экзамен — 3 июня 2026.",
+      "confidence": 0.99,
+      "significance": 0.98,
+      "source": "direct",
+      "created_at": "2025-12-01T20:00:00Z",
+      "valid_at": "2025-12-01T20:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "учебная цель ЕГЭ",
+      "entity_variants": ["цель обучения ЕГЭ", "подготовка ЕГЭ", "учебная цель профиль"],
+      "metadata": {
+        "entity": "учебная цель",
+        "fact_type": "goal",
+        "relations": ["exam=ЕГЭ", "level=профильный"],
+        "exam": "ЕГЭ",
+        "level": "профильный",
+        "subject": "математика",
+        "evolved_from": "учебная цель ОГЭ"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Квадратные уравнения — начальная слабая зона. Ошибки на знаках при разложении на множители.",
+      "confidence": 0.88,
+      "significance": 0.7,
+      "source": "inferred",
+      "created_at": "2025-09-25T00:00:00Z",
+      "valid_at": "2025-09-25T00:00:00Z",
+      "invalid_at": "2025-11-01T00:00:00Z",
+      "is_active": false,
+      "canonical_entity": "квадратные уравнения",
+      "entity_variants": ["квадратные уравнения слабость", "разложение на множители", "алгебра ошибки"],
+      "metadata": {
+        "entity": "квадратные уравнения",
+        "fact_type": "skill_weakness",
+        "relations": ["topic=algebra"],
+        "retract_reason": "improved_by_nov_2025"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Геометрия — критическая зона, системные ошибки. Задачи на вычисление углов и площадей.",
+      "confidence": 0.93,
+      "significance": 0.85,
+      "source": "inferred",
+      "created_at": "2025-10-15T19:15:00Z",
+      "valid_at": "2025-10-15T19:15:00Z",
+      "invalid_at": "2026-01-01T00:00:00Z",
+      "is_active": false,
+      "canonical_entity": "геометрия",
+      "entity_variants": ["геометрия слабость", "задачи на углы", "геометрия ОГЭ"],
+      "metadata": {
+        "entity": "геометрия",
+        "fact_type": "skill_weakness",
+        "relations": ["topic=geometry"],
+        "retract_reason": "improved_confirmed_jan_2026"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Тригонометрия — критическая слабая зона. Синус/косинус двойного угла — систематические ошибки.",
+      "confidence": 0.95,
+      "significance": 0.9,
+      "source": "inferred",
+      "created_at": "2025-12-20T00:00:00Z",
+      "valid_at": "2025-12-20T00:00:00Z",
+      "invalid_at": "2026-03-15T18:00:00Z",
+      "is_active": false,
+      "canonical_entity": "тригонометрия",
+      "entity_variants": ["тригонометрия слабость", "тригонометрические уравнения", "синус косинус двойного угла"],
+      "metadata": {
+        "entity": "тригонометрия",
+        "fact_type": "skill_weakness",
+        "relations": ["topic=trigonometry"],
+        "error_rate": 0.65,
+        "retract_reason": "progress_confirmed_at_trial_exam"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Тригонометрия — зона активного роста. Ошибки снизились с 65% до 43%. Продолжать работу.",
+      "confidence": 0.93,
+      "significance": 0.85,
+      "source": "inferred",
+      "created_at": "2026-03-15T18:00:00Z",
+      "valid_at": "2026-03-15T18:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "тригонометрия рост",
+      "entity_variants": ["тригонометрия зона роста", "тригонометрия прогресс", "тригонометрия рост"],
+      "metadata": {
+        "entity": "тригонометрия",
+        "fact_type": "skill_growth",
+        "relations": ["evolved_from=тригонометрия слабость"],
+        "error_rate": 0.43,
+        "evolved_from": "тригонометрия слабость"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Маша предпочитает объяснения через визуальные аналогии и анимации. Длинные текстовые объяснения вызывают потерю внимания после ~100 слов.",
+      "confidence": 0.92,
+      "significance": 0.88,
+      "source": "inferred",
+      "created_at": "2025-10-05T00:00:00Z",
+      "valid_at": "2025-10-05T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "стиль обучения",
+      "entity_variants": ["обучение через аналогии", "визуальный стиль обучения", "маша стиль объяснения"],
+      "metadata": {
+        "entity": "стиль обучения",
+        "fact_type": "learning_preference",
+        "relations": ["preferred_format=visual_analogy"],
+        "preferred_format": "visual_analogy",
+        "attention_threshold_words": 100
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Маша занимается преимущественно вечером, 21:00–23:30. Продуктивность в 22:00–23:00 выше среднего по скорости ответов.",
+      "confidence": 0.88,
+      "significance": 0.72,
+      "source": "inferred",
+      "created_at": "2025-11-01T00:00:00Z",
+      "valid_at": "2025-11-01T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "паттерн активности",
+      "entity_variants": ["паттерн занятий", "вечерние занятия", "время занятий маша"],
+      "metadata": {
+        "entity": "паттерн активности",
+        "fact_type": "behavioral_pattern",
+        "relations": ["peak_hours=22:00-23:00"],
+        "peak_hours": "22:00-23:00",
+        "timezone": "Europe/Saratov"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Производные — подтверждённая зона прогресса. Пробный ЕГЭ март 2026: 5 из 6 задач верно.",
+      "confidence": 0.97,
+      "significance": 0.87,
+      "source": "confirmed",
+      "created_at": "2026-03-15T18:00:00Z",
+      "valid_at": "2026-03-15T18:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "производные",
+      "entity_variants": ["производные прогресс", "производные ЕГЭ", "дифференцирование"],
+      "metadata": {
+        "entity": "производные",
+        "fact_type": "skill_progress",
+        "relations": ["trial_score=5/6"],
+        "trial_score": "5/6",
+        "confirmed_at": "2026-03-15"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Маша реагирует на похвалу значительно лучше, чем на указание ошибок. После 'ты молодец, этот шаг был правильным' вовлечённость в следующем задании выше.",
+      "confidence": 0.85,
+      "significance": 0.8,
+      "source": "inferred",
+      "created_at": "2025-10-20T00:00:00Z",
+      "valid_at": "2025-10-20T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "мотивация",
+      "entity_variants": ["мотивация похвалой", "похвала маша", "реакция на ошибки"],
+      "metadata": {
+        "entity": "мотивация",
+        "fact_type": "motivational_profile",
+        "relations": ["motivation_type=praise_driven"],
+        "motivation_type": "praise_driven",
+        "evidence_count": 14
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Способности Маши в физике выше среднего (подтверждено 2 местом на региональной олимпиаде). Интересуется физфаком МФТИ.",
+      "confidence": 0.9,
+      "significance": 0.78,
+      "source": "inferred",
+      "created_at": "2025-11-10T12:00:00Z",
+      "valid_at": "2025-11-10T12:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "способности в физике",
+      "entity_variants": ["физика способности", "олимпиадная физика", "физфак МФТИ интерес"],
+      "metadata": {
+        "entity": "способности в физике",
+        "fact_type": "academic_strength",
+        "relations": ["evidence=olympiad_2nd_place"],
+        "evidence": "olympiad_2nd_place_regional_2025"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Маша склонна прекращать занятие досрочно после эмоционального расстройства. Средняя длина сессии 55 минут, но падает до 30-35 при неудаче.",
+      "confidence": 0.87,
+      "significance": 0.82,
+      "source": "inferred",
+      "created_at": "2025-10-20T00:00:00Z",
+      "valid_at": "2025-10-20T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "паттерн отказа от сессии",
+      "entity_variants": ["досрочное завершение сессии", "паттерн отказа", "Маша уходит раньше"],
+      "metadata": {
+        "entity": "паттерн отказа от сессии",
+        "fact_type": "behavioral_pattern",
+        "relations": ["trigger=frustration"],
+        "avg_session_min": 55,
+        "dropout_session_min": 33
+      }
+    },
+    {
+      "memory_type": "procedural",
+      "content": "После длинного перерыва (>10 дней) начинать занятие с 2 лёгких разогревочных задач — одна решена ранее, одна новая. Не давать сложный материал первые 15 минут.",
+      "confidence": 0.91,
+      "significance": 0.88,
+      "source": "inferred",
+      "created_at": "2026-01-20T21:30:00Z",
+      "valid_at": "2026-01-20T21:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "стратегия возвращения",
+      "entity_variants": ["разогрев после перерыва", "warm-up стратегия", "стратегия после пропуска"],
+      "metadata": {
+        "trigger": "gap_days > 10",
+        "action": "warm_up_2_easy_tasks",
+        "evidence_count": 3
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "После длинного перерыва начинать с 1 лёгкого задания. (Обновлено до 2 задач 20 января 2026.)",
+      "confidence": 0.82,
+      "significance": 0.75,
+      "source": "inferred",
+      "created_at": "2025-10-01T00:00:00Z",
+      "valid_at": "2025-10-01T00:00:00Z",
+      "invalid_at": "2026-01-20T21:30:00Z",
+      "is_active": false,
+      "canonical_entity": "стратегия возвращения v1",
+      "entity_variants": ["одно лёгкое задание перерыв", "стратегия возврата v1", "warm-up v1"],
+      "metadata": {
+        "when_apply": "gap > 10 days",
+        "rationale": "снижает тревогу при возвращении",
+        "evidence": "наблюдения октябрь-декабрь 2025",
+        "retract_reason": "upgraded_to_2_task_warmup"
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "При объяснении тригонометрии использовать анимированный unit circle. Без него Маша путает знаки в квадрантах.",
+      "confidence": 0.94,
+      "significance": 0.9,
+      "source": "inferred",
+      "created_at": "2025-12-20T00:00:00Z",
+      "valid_at": "2025-12-20T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "тригонометрия unit circle",
+      "entity_variants": ["единичная окружность", "unit circle тригонометрия", "анимация тригонометрия"],
+      "metadata": {
+        "when_apply": "topic == trigonometry",
+        "rationale": "визуальная аналогия устраняет ошибки квадрантов",
+        "evidence": "7 сессий по тригонометрии",
+        "trigger": "topic == trigonometry",
+        "action": "show_unit_circle_animation",
+        "evidence_count": 7
+      }
+    },
+    {
+      "memory_type": "guardrail",
+      "content": "НЕ указывать Маше на количество ошибок подряд более 2 раз. После 3-й подряд ошибки — переключать на другую тему, иначе сессия завершается досрочно.",
+      "confidence": 0.96,
+      "significance": 0.92,
+      "source": "inferred",
+      "created_at": "2025-10-30T00:00:00Z",
+      "valid_at": "2025-10-30T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "антипаттерн ошибок",
+      "entity_variants": ["подряд ошибки антипаттерн", "переключение темы при ошибках", "guardrail ошибки"],
+      "metadata": {
+        "anti_pattern": "consecutive_error_flood",
+        "reason": "приводит к досрочному завершению сессии",
+        "source_failure_id": "пробный ОГЭ октябрь 15 октября 2025",
+        "threshold": 2
+      }
+    },
+    {
+      "memory_type": "procedural",
+      "content": "После правильного ответа на задачу по производным — всегда давать более сложную задачу следующей (Маша любит прогресс и скучает на лёгком).",
+      "confidence": 0.87,
+      "significance": 0.78,
+      "source": "inferred",
+      "created_at": "2026-01-15T00:00:00Z",
+      "valid_at": "2026-01-15T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "прогрессия сложности",
+      "entity_variants": ["эскалация сложности", "прогрессия задач", "усложнение при правильном ответе"],
+      "metadata": {
+        "trigger": "correct_answer AND topic == derivatives",
+        "action": "escalate_difficulty",
+        "evidence_count": 5
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "Начинать каждое занятие с 1-минутного дайджеста: 'В прошлый раз мы..., сегодня..., цель сессии...'. Маша явно оценила эту практику — вовлечённость первых 5 минут выросла.",
+      "confidence": 0.89,
+      "significance": 0.82,
+      "source": "inferred",
+      "created_at": "2025-11-10T00:00:00Z",
+      "valid_at": "2025-11-10T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "структура занятия",
+      "entity_variants": ["дайджест начала занятия", "1 минута старт", "структура урока маша"],
+      "metadata": {
+        "when_apply": "session_start",
+        "rationale": "повышает вовлечённость первых 5 минут",
+        "evidence": "наблюдения ноябрь 2025",
+        "trigger": "session_start",
+        "action": "1min_digest"
+      }
+    },
+    {
+      "memory_type": "guardrail",
+      "content": "НЕ предлагать разбор теории в день перед экзаменом — только лёгкие задачи и поддержку. Маша паникует при теоретических пробелах накануне.",
+      "confidence": 0.93,
+      "significance": 0.9,
+      "source": "inferred",
+      "created_at": "2025-12-15T00:00:00Z",
+      "valid_at": "2025-12-15T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "предэкзаменационное поведение",
+      "entity_variants": ["накануне экзамена поведение", "паника перед экзаменом", "предэкзаменационный паттерн"],
+      "metadata": {
+        "anti_pattern": "theory_review_day_before_exam",
+        "reason": "вызывает панику из-за пробелов",
+        "source_failure_id": "conversation_dec_2025"
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "После 3 правильных ответов подряд — показать прогресс-бар или явно похвалить серию. Маша чувствительна к визуализации прогресса.",
+      "confidence": 0.85,
+      "significance": 0.76,
+      "source": "inferred",
+      "created_at": "2025-11-20T00:00:00Z",
+      "valid_at": "2025-11-20T00:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "прогресс-бар мотивация",
+      "entity_variants": ["визуализация прогресса", "прогресс-бар", "похвала серии ответов"],
+      "metadata": {
+        "when_apply": "consecutive_correct_answers >= 3",
+        "rationale": "усиливает мотивацию через визуализацию",
+        "evidence": "8 сессий ноябрь-декабрь 2025"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Сдать ОГЭ по математике. Дата: 20 мая 2026. Минимальная цель: 25/32.",
+      "confidence": 0.99,
+      "significance": 0.98,
+      "source": "direct",
+      "created_at": "2025-09-15T18:30:00Z",
+      "valid_at": "2025-09-15T18:30:00Z",
+      "invalid_at": "2025-12-01T20:00:00Z",
+      "is_active": false,
+      "canonical_entity": "экзаменационная цель ОГЭ",
+      "entity_variants": ["цель ОГЭ", "сдать ОГЭ", "ОГЭ 2026 цель"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "exam_date",
+        "deadline": "2026-05-20",
+        "exam": "ОГЭ",
+        "target_score": 25,
+        "retract_reason": "switched_to_ege"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Сдать ЕГЭ профильный по математике. Дата: 3 июня 2026. Цель: 75+ баллов.",
+      "confidence": 0.99,
+      "significance": 0.99,
+      "source": "direct",
+      "created_at": "2025-12-01T20:00:00Z",
+      "valid_at": "2025-12-01T20:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "экзаменационная цель ЕГЭ",
+      "entity_variants": ["цель ЕГЭ", "сдать ЕГЭ профиль", "ЕГЭ 2026 цель 75"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "exam_date",
+        "deadline": "2026-06-03",
+        "exam": "ЕГЭ",
+        "level": "профильный",
+        "target_score": 75
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Повторить все тригонометрические формулы до 28 мая 2026 (финальный спринт).",
+      "confidence": 0.95,
+      "significance": 0.92,
+      "source": "direct",
+      "created_at": "2026-05-05T21:30:00Z",
+      "valid_at": "2026-05-05T21:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "повторение тригонометрии",
+      "entity_variants": ["тригонометрия повторение май", "спринт тригонометрия", "формулы тригонометрии повтор"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "before_deadline",
+        "deadline": "2026-05-28",
+        "topic": "trigonometry_formulas"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Решить минимум 3 пробных варианта ЕГЭ до 1 июня 2026.",
+      "confidence": 0.93,
+      "significance": 0.9,
+      "source": "direct",
+      "created_at": "2026-05-05T21:30:00Z",
+      "valid_at": "2026-05-05T21:30:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "практика пробных вариантов",
+      "entity_variants": ["пробные варианты ЕГЭ", "практика ЕГЭ варианты", "3 варианта до июня"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "before_deadline",
+        "deadline": "2026-06-01",
+        "count_target": 3
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Улучшить результат по тригонометрии до 6/7 задач к следующему пробному экзамену. Текущий: 4/7.",
+      "confidence": 0.88,
+      "significance": 0.85,
+      "source": "inferred",
+      "created_at": "2026-03-15T18:00:00Z",
+      "valid_at": "2026-03-15T18:00:00Z",
+      "invalid_at": null,
+      "is_active": true,
+      "canonical_entity": "цель по тригонометрии",
+      "entity_variants": ["улучшить тригонометрию", "цель 6/7 тригонометрия", "тригонометрия целевой балл"],
+      "metadata": {
+        "trigger_type": "event",
+        "trigger_condition": "next_trial_exam",
+        "current_score": "4/7",
+        "target_score": "6/7"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from_content": "Маша готовится к ЕГЭ профильному",
+      "to_content": "Маша готовится к ОГЭ по математике",
+      "edge_type": "evolved_from",
+      "weight": 1.0
+    },
+    {
+      "from_content": "Тригонометрия — зона активного роста",
+      "to_content": "Тригонометрия — критическая слабая зона",
+      "edge_type": "evolved_from",
+      "weight": 0.95
+    },
+    {
+      "from_content": "Сдать ЕГЭ профильный по математике",
+      "to_content": "Сдать ОГЭ по математике. Дата: 20 мая",
+      "edge_type": "evolved_from",
+      "weight": 1.0
+    },
+    {
+      "from_content": "После длинного перерыва (>10 дней) начинать",
+      "to_content": "После длинного перерыва начинать с 1 лёгкого",
+      "edge_type": "evolved_from",
+      "weight": 0.9
+    },
+    {
+      "from_content": "15 октября 2025. Пробный ОГЭ: 19 из 32",
+      "to_content": "Тригонометрия — критическая слабая зона",
+      "edge_type": "instance_of",
+      "weight": 0.88
+    },
+    {
+      "from_content": "15 октября 2025. Пробный ОГЭ: 19 из 32",
+      "to_content": "Геометрия — критическая зона, системные ошибки",
+      "edge_type": "instance_of",
+      "weight": 0.92
+    },
+    {
+      "from_content": "НЕ указывать Маше на количество ошибок",
+      "to_content": "15 октября 2025. Пробный ОГЭ: 19 из 32",
+      "edge_type": "guards_against",
+      "weight": 0.92
+    },
+    {
+      "from_content": "НЕ предлагать разбор теории в день перед",
+      "to_content": "5 мая 2026. Последнее занятие перед спринтом",
+      "edge_type": "guards_against",
+      "weight": 0.88
+    },
+    {
+      "from_content": "15 марта 2026. Пробный ЕГЭ (профильный): 68",
+      "to_content": "Производные — подтверждённая зона прогресса",
+      "edge_type": "instance_of",
+      "weight": 0.9
+    },
+    {
+      "from_content": "15 марта 2026. Пробный ЕГЭ (профильный): 68",
+      "to_content": "Тригонометрия — зона активного роста",
+      "edge_type": "instance_of",
+      "weight": 0.88
+    },
+    {
+      "from_content": "20 января 2026. Маша вернулась после 18-дн",
+      "to_content": "После длинного перерыва (>10 дней) начинать",
+      "edge_type": "caused_by",
+      "weight": 0.85
+    },
+    {
+      "from_content": "10 ноября 2025. Олимпиада по физике регион",
+      "to_content": "Способности Маши в физике выше среднего",
+      "edge_type": "instance_of",
+      "weight": 0.93
+    },
+    {
+      "from_content": "1 декабря 2025. Маша сообщила о решении",
+      "to_content": "Маша готовится к ЕГЭ профильному",
+      "edge_type": "caused_by",
+      "weight": 0.95
+    },
+    {
+      "from_content": "1 декабря 2025. Маша сообщила о решении",
+      "to_content": "Маша готовится к ОГЭ по математике",
+      "edge_type": "caused_by",
+      "weight": 0.9
+    },
+    {
+      "from_content": "Маша реагирует на похвалу значительно лучше",
+      "to_content": "После 3 правильных ответов подряд — показать",
+      "edge_type": "reinforces",
+      "weight": 0.85
+    },
+    {
+      "from_content": "Маша предпочитает объяснения через визуальные",
+      "to_content": "При объяснении тригонометрии использовать",
+      "edge_type": "reinforces",
+      "weight": 0.88
+    },
+    {
+      "from_content": "10 февраля 2026. Сессия по производным — задача",
+      "to_content": "Производные — подтверждённая зона прогресса",
+      "edge_type": "instance_of",
+      "weight": 0.82
+    },
+    {
+      "from_content": "10 февраля 2026. Сессия по производным — задача",
+      "to_content": "После правильного ответа на задачу по производны",
+      "edge_type": "reinforces",
+      "weight": 0.8
+    },
+    {
+      "from_content": "Маша склонна прекращать занятие досрочно",
+      "to_content": "НЕ указывать Маше на количество ошибок",
+      "edge_type": "related_to",
+      "weight": 0.78
+    },
+    {
+      "from_content": "Квадратные уравнения — начальная слабая зона",
+      "to_content": "Геометрия — критическая зона, системные ошибки",
+      "edge_type": "related_to",
+      "weight": 0.65
+    },
+    {
+      "from_content": "20 декабря 2025. Первая сессия по тригономет",
+      "to_content": "Тригонометрия — критическая слабая зона",
+      "edge_type": "instance_of",
+      "weight": 0.9
+    },
+    {
+      "from_content": "Улучшить результат по тригонометрии до 6/7",
+      "to_content": "Тригонометрия — зона активного роста",
+      "edge_type": "caused_by",
+      "weight": 0.85
+    },
+    {
+      "from_content": "Повторить все тригонометрические формулы до",
+      "to_content": "Улучшить результат по тригонометрии до 6/7",
+      "edge_type": "reinforces",
+      "weight": 0.8
+    }
+  ]
+}

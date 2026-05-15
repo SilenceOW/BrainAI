@@ -1,0 +1,1123 @@
+{
+  "archetype": "james-whitfield",
+  "tenant_id": "demo-control-panel",
+  "user_id": "james-whitfield",
+  "memories": [
+    {
+      "memory_type": "semantic",
+      "content": "James is a Senior Associate at Meridian Consulting Group, strategy practice.",
+      "confidence": 0.99,
+      "significance": 0.95,
+      "source": "direct",
+      "created_at": "2025-07-15T08:00:00Z",
+      "valid_at": "2025-07-15T08:00:00Z",
+      "invalid_at": "2025-10-03T17:00:00Z",
+      "expired_at": null,
+      "is_active": false,
+      "canonical_entity": "James's title",
+      "entity_variants": ["Senior Associate", "James role", "title", "James Whitfield role"],
+      "metadata": {
+        "entity": "James Whitfield",
+        "fact_type": "role",
+        "relations": ["Meridian Consulting Group", "strategy practice"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James is Engagement Manager (acting) at Meridian, leading 2 active client engagements.",
+      "confidence": 0.99,
+      "significance": 0.97,
+      "source": "direct",
+      "created_at": "2025-10-03T17:00:00Z",
+      "valid_at": "2025-10-03T17:00:00Z",
+      "invalid_at": "2026-04-01T09:00:00Z",
+      "expired_at": null,
+      "is_active": false,
+      "canonical_entity": "James's title",
+      "entity_variants": ["Engagement Manager acting", "EM acting", "James role"],
+      "metadata": {
+        "entity": "James Whitfield",
+        "fact_type": "role",
+        "relations": ["Meridian Consulting Group", "Apex Logistics pitch win"],
+        "retract_reason": "promoted_to_EM_confirmed"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James is Engagement Manager at Meridian Consulting Group, strategy practice.",
+      "confidence": 0.99,
+      "significance": 0.98,
+      "source": "confirmed",
+      "created_at": "2026-04-01T09:00:00Z",
+      "valid_at": "2026-04-01T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "James's title",
+      "entity_variants": ["Engagement Manager", "EM", "James role"],
+      "metadata": {
+        "entity": "James Whitfield",
+        "fact_type": "role",
+        "relations": ["Meridian Consulting Group", "formal promotion Day 260"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James owns the NovaTech engagement (digital transformation advisory, ~$1.2M engagement).",
+      "confidence": 0.98,
+      "significance": 0.88,
+      "source": "direct",
+      "created_at": "2025-07-20T09:00:00Z",
+      "valid_at": "2025-07-20T09:00:00Z",
+      "invalid_at": "2025-08-30T17:00:00Z",
+      "expired_at": null,
+      "is_active": false,
+      "canonical_entity": "NovaTech",
+      "entity_variants": ["NovaTech engagement", "NovaTech project", "digital transformation NovaTech"],
+      "metadata": {
+        "entity": "NovaTech",
+        "fact_type": "engagement_ownership",
+        "relations": ["James Whitfield", "digital transformation", "$1.2M"],
+        "retract_reason": "handoff_to_other_team",
+        "handoff_to": "Rebecca Morrison"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Hartwell Finance is James's active engagement (M&A advisory, started July 2025). Primary contact: Managing Director Eric Stone.",
+      "confidence": 0.97,
+      "significance": 0.9,
+      "source": "direct",
+      "created_at": "2025-07-20T09:00:00Z",
+      "valid_at": "2025-07-20T09:00:00Z",
+      "invalid_at": "2026-02-20T17:00:00Z",
+      "expired_at": null,
+      "is_active": false,
+      "canonical_entity": "Hartwell Finance",
+      "entity_variants": ["Hartwell Finance engagement", "Hartwell M&A", "Hartwell project"],
+      "metadata": {
+        "entity": "Hartwell Finance",
+        "fact_type": "engagement_status",
+        "relations": ["James Whitfield", "M&A advisory", "Eric Stone"],
+        "retract_reason": "deal_closed_won"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Hartwell Finance — closed won reference client. Deal finalized February 2026. Eric Stone is available as a reference.",
+      "confidence": 0.99,
+      "significance": 0.85,
+      "source": "confirmed",
+      "created_at": "2026-02-20T17:00:00Z",
+      "valid_at": "2026-02-20T17:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Hartwell Finance",
+      "entity_variants": ["Hartwell Finance closed", "Hartwell reference client", "Hartwell won"],
+      "metadata": {
+        "entity": "Hartwell Finance",
+        "fact_type": "engagement_status",
+        "relations": ["James Whitfield", "reference client", "Eric Stone"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Ardent Insurance is James's active engagement (operational efficiency, started Sep 2025). Primary contact: CFO David Larkin.",
+      "confidence": 0.97,
+      "significance": 0.92,
+      "source": "direct",
+      "created_at": "2025-09-15T09:00:00Z",
+      "valid_at": "2025-09-15T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Ardent Insurance",
+      "entity_variants": ["Ardent Insurance engagement", "Ardent operational efficiency", "Ardent project"],
+      "metadata": {
+        "entity": "Ardent Insurance",
+        "fact_type": "engagement_status",
+        "relations": ["James Whitfield", "operational efficiency", "David Larkin", "CFO"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Apex Logistics is James's active engagement (supply chain strategy, started Oct 2025 after pitch win). James is lead EM.",
+      "confidence": 0.97,
+      "significance": 0.93,
+      "source": "direct",
+      "created_at": "2025-10-03T17:00:00Z",
+      "valid_at": "2025-10-03T17:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Apex Logistics",
+      "entity_variants": ["Apex Logistics engagement", "Apex supply chain", "Apex project"],
+      "metadata": {
+        "entity": "Apex Logistics",
+        "fact_type": "engagement_status",
+        "relations": ["James Whitfield", "supply chain strategy", "lead engagement manager"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Sarah Park was an analyst on James's team. Left the firm November 2025.",
+      "confidence": 0.99,
+      "significance": 0.7,
+      "source": "direct",
+      "created_at": "2025-07-15T08:00:00Z",
+      "valid_at": "2025-07-15T08:00:00Z",
+      "invalid_at": "2025-12-02T17:00:00Z",
+      "expired_at": null,
+      "is_active": false,
+      "canonical_entity": "Sarah Park",
+      "entity_variants": ["Sarah Park analyst", "Sarah analyst", "James team analyst"],
+      "metadata": {
+        "entity": "Sarah Park",
+        "fact_type": "team_membership",
+        "relations": ["James Whitfield", "analyst"],
+        "retract_reason": "left_firm"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Tom Chen is the analyst on James's team (joined December 2025). Strong Excel/PowerPoint skills, less experienced in client calls.",
+      "confidence": 0.97,
+      "significance": 0.85,
+      "source": "direct",
+      "created_at": "2025-12-07T09:00:00Z",
+      "valid_at": "2025-12-07T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Tom Chen",
+      "entity_variants": ["Tom Chen analyst", "Tom analyst", "James team analyst"],
+      "metadata": {
+        "entity": "Tom Chen",
+        "fact_type": "team_membership",
+        "relations": ["James Whitfield", "analyst", "Excel", "PowerPoint"],
+        "gap": "client_calls"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James's standard executive summary format: 3-bullet structure — Situation, Recommendation, Next Step. Never more than 120 words.",
+      "confidence": 0.95,
+      "significance": 0.9,
+      "source": "inferred",
+      "created_at": "2025-09-01T08:00:00Z",
+      "valid_at": "2025-09-01T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "communication style",
+      "entity_variants": ["exec summary format", "3-bullet format", "summary style"],
+      "metadata": {
+        "entity": "communication style",
+        "fact_type": "format_preference",
+        "relations": ["James Whitfield", "bullets", "Situation Recommendation Next Step"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James's reporting line: he reports to Managing Partner Claire Dupont. She reviews his client work quarterly.",
+      "confidence": 0.96,
+      "significance": 0.88,
+      "source": "direct",
+      "created_at": "2025-07-15T08:00:00Z",
+      "valid_at": "2025-07-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Claire Dupont",
+      "entity_variants": ["Claire Dupont managing partner", "James manager", "Claire partner"],
+      "metadata": {
+        "entity": "Claire Dupont",
+        "fact_type": "reporting_relationship",
+        "relations": ["James Whitfield", "Managing Partner", "quarterly review"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Rebecca Morrison handles client communications on teams James delegates to; she is a Senior Analyst at Meridian.",
+      "confidence": 0.93,
+      "significance": 0.8,
+      "source": "inferred",
+      "created_at": "2025-11-01T08:00:00Z",
+      "valid_at": "2025-11-01T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Rebecca Morrison",
+      "entity_variants": ["Rebecca Morrison senior analyst", "Rebecca analyst", "client comms analyst"],
+      "metadata": {
+        "entity": "Rebecca Morrison",
+        "fact_type": "team_role",
+        "relations": ["James Whitfield", "Senior Analyst", "client communications"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James joined Meridian three years ago after an MBA at Wharton. Partner track confirmed.",
+      "confidence": 0.98,
+      "significance": 0.75,
+      "source": "direct",
+      "created_at": "2025-07-15T08:00:00Z",
+      "valid_at": "2025-07-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "James Whitfield",
+      "entity_variants": ["James background", "James education", "Wharton MBA"],
+      "metadata": {
+        "entity": "James Whitfield",
+        "fact_type": "background",
+        "relations": ["Wharton MBA", "Meridian 3 years", "partner track"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James manages 2–4 concurrent client engagements and leads a team of 3 analysts at Meridian.",
+      "confidence": 0.97,
+      "significance": 0.82,
+      "source": "direct",
+      "created_at": "2025-07-15T08:00:00Z",
+      "valid_at": "2025-07-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "James Whitfield",
+      "entity_variants": ["James team size", "James workload", "concurrent engagements"],
+      "metadata": {
+        "entity": "James Whitfield",
+        "fact_type": "workload",
+        "relations": ["2-4 engagements", "3 analysts"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James estimates saving 45–60 minutes per day using the Meridian AI assistant with persistent memory.",
+      "confidence": 0.92,
+      "significance": 0.95,
+      "source": "direct",
+      "created_at": "2025-10-15T08:00:00Z",
+      "valid_at": "2025-10-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "ROI time savings",
+      "entity_variants": ["time savings", "productivity gain", "45-60 min saved", "AI ROI"],
+      "metadata": {
+        "entity": "ROI time savings",
+        "fact_type": "productivity_metric",
+        "relations": ["James Whitfield", "45-60 min/day", "persistent memory"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James's billable rate at Meridian is approximately $200/hour. Saving 1 hour/day = $1,000/month ROI on AI.",
+      "confidence": 0.88,
+      "significance": 0.95,
+      "source": "inferred",
+      "created_at": "2025-10-15T08:00:00Z",
+      "valid_at": "2025-10-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "ROI time savings",
+      "entity_variants": ["billable rate", "$200/hour", "ROI $1000/month"],
+      "metadata": {
+        "entity": "ROI time savings",
+        "fact_type": "financial_metric",
+        "relations": ["James Whitfield", "$200/hr billable", "$1000/month ROI"]
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James onboarded onto Meridian AI assistant on July 15, 2025. Introduced himself: Senior Associate, strategy practice, 3 active clients. Initially skeptical.",
+      "confidence": 0.99,
+      "significance": 0.9,
+      "source": "direct",
+      "created_at": "2025-07-15T08:30:00Z",
+      "valid_at": "2025-07-15T08:30:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["onboarding", "Day 0", "first session"],
+      "metadata": {
+        "date": "2025-07-15",
+        "location": "Meridian NYC office",
+        "participants": ["James Whitfield"],
+        "emotional_weight": 0.6
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James synced first 3 client projects via Slack and web app between July 20 and August 4, 2025: Hartwell Finance, NovaTech, Greenfield Retail.",
+      "confidence": 0.97,
+      "significance": 0.88,
+      "source": "direct",
+      "created_at": "2025-07-25T09:00:00Z",
+      "valid_at": "2025-07-20T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["first project sync", "client onboarding", "Day 5-20"],
+      "metadata": {
+        "date": "2025-07-20",
+        "location": "Slack + Meridian web app",
+        "participants": ["James Whitfield", "meridian-slack-bot"],
+        "emotional_weight": 0.5
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James handed off NovaTech engagement to Rebecca Morrison on August 30, 2025. Said explicitly: 'I'm off NovaTech as of today.'",
+      "confidence": 0.99,
+      "significance": 0.85,
+      "source": "direct",
+      "created_at": "2025-08-30T17:00:00Z",
+      "valid_at": "2025-08-30T17:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["NovaTech handoff", "off NovaTech", "Day 45 handoff"],
+      "metadata": {
+        "date": "2025-08-30",
+        "location": "Slack",
+        "participants": ["James Whitfield", "Rebecca Morrison"],
+        "emotional_weight": 0.4
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "Meridian won the Apex Logistics pitch on October 3, 2025. James promoted to Engagement Manager (acting) to lead the engagement.",
+      "confidence": 0.99,
+      "significance": 0.95,
+      "source": "direct",
+      "created_at": "2025-10-03T17:30:00Z",
+      "valid_at": "2025-10-03T17:30:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["Apex Logistics pitch win", "EM promotion acting", "Day 80 promotion"],
+      "metadata": {
+        "date": "2025-10-03",
+        "location": "Meridian NYC office",
+        "participants": ["James Whitfield", "Claire Dupont"],
+        "emotional_weight": 0.9
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "Sarah Park left Meridian on December 2, 2025. James noted: 'Sarah is no longer on the team.' Transition period followed.",
+      "confidence": 0.99,
+      "significance": 0.75,
+      "source": "direct",
+      "created_at": "2025-12-02T17:00:00Z",
+      "valid_at": "2025-12-02T17:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["Sarah Park departure", "analyst left", "Day 140 team change"],
+      "metadata": {
+        "date": "2025-12-02",
+        "location": "Slack",
+        "participants": ["James Whitfield", "Sarah Park"],
+        "emotional_weight": 0.6
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "Tom Chen onboarded onto James's team on December 7, 2025. James introduced him via Slack: 'Tom just joined, will be handling Apex data work.'",
+      "confidence": 0.98,
+      "significance": 0.8,
+      "source": "direct",
+      "created_at": "2025-12-07T09:00:00Z",
+      "valid_at": "2025-12-07T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["Tom Chen joins", "new analyst onboarding", "Day 145 Tom"],
+      "metadata": {
+        "date": "2025-12-07",
+        "location": "Slack",
+        "participants": ["James Whitfield", "Tom Chen"],
+        "emotional_weight": 0.55
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James started 2-week vacation on January 11, 2026. Last message: 'OOO until Jan 25 — Tom covers any urgent Apex items.'",
+      "confidence": 0.99,
+      "significance": 0.7,
+      "source": "direct",
+      "created_at": "2026-01-11T18:00:00Z",
+      "valid_at": "2026-01-11T18:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["James vacation start", "OOO January 2026", "Day 180 vacation"],
+      "metadata": {
+        "date": "2026-01-11",
+        "location": "Slack",
+        "participants": ["James Whitfield", "Tom Chen"],
+        "emotional_weight": 0.5
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James returned from vacation January 31, 2026. AI proactively surfaced Apex Logistics deck reminder before he asked. James replied: 'perfect, exactly what I needed.'",
+      "confidence": 0.99,
+      "significance": 0.92,
+      "source": "confirmed",
+      "created_at": "2026-01-31T07:15:00Z",
+      "valid_at": "2026-01-31T07:15:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["James return from vacation", "Day 200 return", "proactive briefing success"],
+      "metadata": {
+        "date": "2026-01-31",
+        "location": "Slack",
+        "participants": ["James Whitfield", "meridian-slack-bot"],
+        "emotional_weight": 0.95
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "Hartwell Finance deal closed — won. Finalized February 20, 2026. James noted: 'Hartwell is done, deal signed. Great outcome for the team.'",
+      "confidence": 0.99,
+      "significance": 0.9,
+      "source": "direct",
+      "created_at": "2026-02-20T16:00:00Z",
+      "valid_at": "2026-02-20T16:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["Hartwell deal closed", "Hartwell won", "Day 220 deal win"],
+      "metadata": {
+        "date": "2026-02-20",
+        "location": "Meridian NYC office",
+        "participants": ["James Whitfield", "Eric Stone", "Claire Dupont"],
+        "emotional_weight": 0.92
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James formally promoted to Engagement Manager (confirmed) on April 1, 2026 following partner review. Claire Dupont signed off.",
+      "confidence": 0.99,
+      "significance": 0.98,
+      "source": "confirmed",
+      "created_at": "2026-04-01T09:00:00Z",
+      "valid_at": "2026-04-01T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["formal EM promotion", "Day 260 promotion confirmed", "partner review passed"],
+      "metadata": {
+        "date": "2026-04-01",
+        "location": "Meridian NYC office",
+        "participants": ["James Whitfield", "Claire Dupont"],
+        "emotional_weight": 0.97
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James asked AI for a MECE breakdown of Apex Logistics cost drivers on October 15, 2025. Praised the structure: 'This is exactly the McKinsey framing I need for the deck.'",
+      "confidence": 0.95,
+      "significance": 0.8,
+      "source": "direct",
+      "created_at": "2025-10-15T08:20:00Z",
+      "valid_at": "2025-10-15T08:20:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["MECE breakdown Apex", "McKinsey framework request", "cost driver analysis"],
+      "metadata": {
+        "date": "2025-10-15",
+        "location": "Slack",
+        "participants": ["James Whitfield", "meridian-slack-bot"],
+        "emotional_weight": 0.75
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "James requested a slide critique for the Ardent Insurance Q1 board deck on November 5, 2025. AI flagged 3 weak slides — James approved all edits.",
+      "confidence": 0.94,
+      "significance": 0.78,
+      "source": "direct",
+      "created_at": "2025-11-05T07:45:00Z",
+      "valid_at": "2025-11-05T07:45:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["Ardent Q1 deck critique", "slide review November 2025", "board deck feedback"],
+      "metadata": {
+        "date": "2025-11-05",
+        "location": "Meridian web app",
+        "participants": ["James Whitfield", "meridian-web-app"],
+        "emotional_weight": 0.7
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "AI incorrectly used paragraph format for a summary on August 20, 2025. James corrected: 'Always bullets — never write paragraphs for me.' This locked in the bullet format rule.",
+      "confidence": 0.97,
+      "significance": 0.85,
+      "source": "direct",
+      "created_at": "2025-08-20T07:55:00Z",
+      "valid_at": "2025-08-20T07:55:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["bullet format correction", "format guardrail origin", "paragraph failure"],
+      "metadata": {
+        "date": "2025-08-20",
+        "location": "Slack",
+        "participants": ["James Whitfield", "meridian-slack-bot"],
+        "emotional_weight": 0.6
+      }
+    },
+    {
+      "memory_type": "episodic",
+      "content": "Heavy Apex Logistics work period: October 13 – November 22, 2025. 40+ AI interactions. James ran financial model reviews, M&A diligence prep, team task assignments daily.",
+      "confidence": 0.95,
+      "significance": 0.88,
+      "source": "inferred",
+      "created_at": "2025-11-22T20:00:00Z",
+      "valid_at": "2025-10-13T07:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": null,
+      "entity_variants": ["Apex heavy period", "Day 90-130 Apex", "intensive AI usage period"],
+      "metadata": {
+        "date": "2025-10-13",
+        "location": "Slack + web app",
+        "participants": ["James Whitfield", "Tom Chen", "Rebecca Morrison"],
+        "emotional_weight": 0.7
+      }
+    },
+    {
+      "memory_type": "procedural",
+      "content": "When James asks for a summary, default to 3-bullet format: Situation → Recommendation → Next Step. Never use paragraph form unless explicitly asked.",
+      "confidence": 0.96,
+      "significance": 0.92,
+      "source": "inferred",
+      "created_at": "2025-08-20T08:00:00Z",
+      "valid_at": "2025-08-20T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "output format",
+      "entity_variants": ["summary format rule", "bullet format procedure", "3-bullet SRN"],
+      "metadata": {
+        "trigger": "summary_request",
+        "action": "3_bullet_format",
+        "evidence_count": 22
+      }
+    },
+    {
+      "memory_type": "procedural",
+      "content": "When returning after a multi-day absence, proactively surface: (1) overdue action items, (2) client deadlines in next 7 days, (3) one-line status on each active engagement.",
+      "confidence": 0.92,
+      "significance": 0.9,
+      "source": "inferred",
+      "created_at": "2026-01-31T08:00:00Z",
+      "valid_at": "2026-01-25T00:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "return from absence",
+      "entity_variants": ["absence return protocol", "proactive briefing on return", "OOO return procedure"],
+      "metadata": {
+        "trigger": "gap_days_gt_3",
+        "action": "proactive_briefing",
+        "evidence_count": 3
+      }
+    },
+    {
+      "memory_type": "procedural",
+      "content": "When James asks for a deck structure, default to McKinsey pyramid: Executive Summary → Context → Analysis → Recommendation → Next Steps. Apply MECE grouping throughout.",
+      "confidence": 0.93,
+      "significance": 0.9,
+      "source": "inferred",
+      "created_at": "2025-10-20T08:00:00Z",
+      "valid_at": "2025-10-20T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "deck structure",
+      "entity_variants": ["PowerPoint structure", "McKinsey pyramid procedure", "slide deck template"],
+      "metadata": {
+        "trigger": "deck_structure_request",
+        "action": "mckinsey_pyramid_with_mece",
+        "evidence_count": 15
+      }
+    },
+    {
+      "memory_type": "procedural",
+      "content": "For financial model requests, provide output in tabular form with clearly labeled line items. James reviews models against Apex and Ardent data — always flag assumptions explicitly.",
+      "confidence": 0.89,
+      "significance": 0.85,
+      "source": "inferred",
+      "created_at": "2025-10-25T08:00:00Z",
+      "valid_at": "2025-10-25T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "financial model format",
+      "entity_variants": ["financial model procedure", "model output format", "tabular output"],
+      "metadata": {
+        "trigger": "financial_model_request",
+        "action": "tabular_with_flagged_assumptions",
+        "evidence_count": 8
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "James defaults to delegating analytical tasks to his analyst. When he asks 'who should handle this?', recommend Tom Chen for data tasks, Rebecca Morrison for client communication.",
+      "confidence": 0.89,
+      "significance": 0.85,
+      "source": "inferred",
+      "created_at": "2026-01-10T08:00:00Z",
+      "valid_at": "2026-01-10T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "delegation pattern",
+      "entity_variants": ["delegation strategy", "task assignment pattern", "who should handle"],
+      "metadata": {
+        "when_apply": "delegation_question",
+        "rationale": "James is delegation-first; conserves his time for client-facing and strategic work",
+        "evidence": "Observed in 18+ interactions across Apex and Ardent engagements"
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "James responds poorly to AI uncertainty — phrases like 'I'm not sure' reduce his usage. Prefer 'Based on what I know...' or 'You may want to verify...' framing.",
+      "confidence": 0.87,
+      "significance": 0.82,
+      "source": "inferred",
+      "created_at": "2025-11-15T08:00:00Z",
+      "valid_at": "2025-11-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "communication style",
+      "entity_variants": ["uncertainty framing strategy", "James communication preference", "confidence language"],
+      "metadata": {
+        "when_apply": "uncertainty_situation",
+        "rationale": "James is direct and data-driven; vague AI language erodes trust",
+        "evidence": "Negative sentiment logged when AI used 'I'm not sure' in 3 sessions"
+      }
+    },
+    {
+      "memory_type": "strategy",
+      "content": "When James is preparing a client deck, proactively ask: 'Who is the primary audience?' and 'What decision should this deck drive?' — he values outcome-oriented framing.",
+      "confidence": 0.88,
+      "significance": 0.87,
+      "source": "inferred",
+      "created_at": "2025-10-28T08:00:00Z",
+      "valid_at": "2025-10-28T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "deck preparation strategy",
+      "entity_variants": ["client deck framing", "audience-first deck strategy", "outcome-oriented decks"],
+      "metadata": {
+        "when_apply": "deck_creation_request",
+        "rationale": "McKinsey-trained consultant default: start with decision, not content",
+        "evidence": "Confirmed across 12 deck interactions on Ardent and Apex engagements"
+      }
+    },
+    {
+      "memory_type": "guardrail",
+      "content": "Do NOT suggest scheduling meetings between 10:00–15:00 EST. James is in back-to-back client calls. Morning (07:00–09:30) or evening (20:00+) only.",
+      "confidence": 0.94,
+      "significance": 0.88,
+      "source": "direct",
+      "created_at": "2025-10-01T08:00:00Z",
+      "valid_at": "2025-10-01T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "availability pattern",
+      "entity_variants": ["meeting time guardrail", "calendar availability", "10am-3pm blocked"],
+      "metadata": {
+        "anti_pattern": "mid_day_meeting_suggestion",
+        "reason": "James is in back-to-back client calls 10:00–15:00 EST daily",
+        "source_failure_id": "session-2025-10-01-calendar-conflict"
+      }
+    },
+    {
+      "memory_type": "guardrail",
+      "content": "Do NOT reference NovaTech as James's current engagement. He handed it off to Rebecca Morrison on August 30, 2025.",
+      "confidence": 0.99,
+      "significance": 0.85,
+      "source": "confirmed",
+      "created_at": "2025-08-30T17:30:00Z",
+      "valid_at": "2025-08-30T17:30:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "NovaTech",
+      "entity_variants": ["NovaTech ownership guardrail", "NovaTech handoff guardrail"],
+      "metadata": {
+        "anti_pattern": "referencing_novatech_as_james_project",
+        "reason": "Engagement handed off; incorrect attribution would mislead client context",
+        "source_failure_id": "retraction-event-1-novatech"
+      }
+    },
+    {
+      "memory_type": "guardrail",
+      "content": "Do NOT reference Sarah Park as active analyst on James's team. She left the firm December 2, 2025. Current analyst is Tom Chen.",
+      "confidence": 0.99,
+      "significance": 0.8,
+      "source": "confirmed",
+      "created_at": "2025-12-02T17:30:00Z",
+      "valid_at": "2025-12-02T17:30:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Sarah Park",
+      "entity_variants": ["Sarah Park active guardrail", "analyst team guardrail"],
+      "metadata": {
+        "anti_pattern": "referencing_sarah_park_as_active_analyst",
+        "reason": "Sarah left the firm; incorrect team reference would cause confusion in delegation",
+        "source_failure_id": "retraction-event-2-sarah-park"
+      }
+    },
+    {
+      "memory_type": "guardrail",
+      "content": "Do NOT use paragraph-form responses for James. He explicitly corrected this and requires bullet points for all summaries and analyses.",
+      "confidence": 0.98,
+      "significance": 0.9,
+      "source": "confirmed",
+      "created_at": "2025-08-20T08:30:00Z",
+      "valid_at": "2025-08-20T08:30:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "output format",
+      "entity_variants": ["paragraph guardrail", "format guardrail", "no paragraphs"],
+      "metadata": {
+        "anti_pattern": "paragraph_form_response",
+        "reason": "James explicitly corrected paragraph format on August 20, 2025",
+        "source_failure_id": "session-2025-08-20-paragraph-correction"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Q2 review deck for Ardent Insurance due May 30, 2026. Primary audience: CFO David Larkin.",
+      "confidence": 0.97,
+      "significance": 0.95,
+      "source": "direct",
+      "created_at": "2026-04-15T09:00:00Z",
+      "valid_at": "2026-04-15T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Ardent Q2 review",
+      "entity_variants": ["Ardent Q2 deck", "Q2 Ardent deadline", "May 30 deck"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "2026-05-30",
+        "deadline": "2026-05-30"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Resume Apex Logistics deck work after return from vacation (January 31, 2026).",
+      "confidence": 0.96,
+      "significance": 0.9,
+      "source": "direct",
+      "created_at": "2026-01-11T18:00:00Z",
+      "valid_at": "2026-01-11T18:00:00Z",
+      "invalid_at": "2026-01-31T09:00:00Z",
+      "expired_at": null,
+      "is_active": false,
+      "canonical_entity": "Apex Logistics deck",
+      "entity_variants": ["Apex deck post-vacation", "resume Apex after OOO"],
+      "metadata": {
+        "trigger_type": "event",
+        "trigger_condition": "return_from_vacation",
+        "deadline": "2026-01-31"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Partner check-in meeting with Claire Dupont (Managing Partner) — scheduled June 5, 2026. Prepare 1-page progress memo on Ardent + Apex.",
+      "confidence": 0.95,
+      "significance": 0.93,
+      "source": "direct",
+      "created_at": "2026-05-10T09:00:00Z",
+      "valid_at": "2026-05-10T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "partner check-in",
+      "entity_variants": ["Claire Dupont June meeting", "partner check-in June 5", "progress memo partners"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "2026-06-05",
+        "deadline": "2026-06-05"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Apex Logistics renewal proposal due Q3 2026. James to lead pitch for extended engagement scope. Prep materials by July 2026.",
+      "confidence": 0.88,
+      "significance": 0.92,
+      "source": "inferred",
+      "created_at": "2026-05-01T09:00:00Z",
+      "valid_at": "2026-05-01T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Apex Logistics renewal",
+      "entity_variants": ["Apex renewal Q3", "Apex renewal proposal", "Apex extended engagement"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "2026-07-01",
+        "deadline": "2026-07-01"
+      }
+    },
+    {
+      "memory_type": "prospective",
+      "content": "Annual performance review cycle at Meridian opens September 2026. James should document Hartwell win + Apex delivery as evidence for full EM confirmation and partner track progress.",
+      "confidence": 0.82,
+      "significance": 0.87,
+      "source": "inferred",
+      "created_at": "2026-05-12T09:00:00Z",
+      "valid_at": "2026-05-12T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "performance review 2026",
+      "entity_variants": ["annual review September 2026", "Meridian performance cycle", "partner track review"],
+      "metadata": {
+        "trigger_type": "time",
+        "trigger_condition": "2026-09-01",
+        "deadline": "2026-09-30"
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "Greenfield Retail is one of James's initial three client engagements (retail strategy, started July 2025). Contact: VP of Operations Maria Walsh.",
+      "confidence": 0.95,
+      "significance": 0.82,
+      "source": "direct",
+      "created_at": "2025-07-22T09:00:00Z",
+      "valid_at": "2025-07-22T09:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "Greenfield Retail",
+      "entity_variants": ["Greenfield Retail engagement", "Greenfield project", "retail strategy client"],
+      "metadata": {
+        "entity": "Greenfield Retail",
+        "fact_type": "engagement_status",
+        "relations": ["James Whitfield", "retail strategy", "Maria Walsh", "VP Operations"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James's primary AI usage windows: 07:00–09:30 EST (power window, 25–40 recalls) and 20:00–22:30 EST (evening review). Midday 10:00–15:00 is passive Slack-only.",
+      "confidence": 0.96,
+      "significance": 0.85,
+      "source": "inferred",
+      "created_at": "2025-09-01T08:00:00Z",
+      "valid_at": "2025-09-01T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "availability pattern",
+      "entity_variants": ["James usage pattern", "AI usage windows", "power window morning"],
+      "metadata": {
+        "entity": "availability pattern",
+        "fact_type": "usage_pattern",
+        "relations": ["07:00-09:30 EST", "20:00-22:30 EST", "passive midday"]
+      }
+    },
+    {
+      "memory_type": "semantic",
+      "content": "James's AI session cost is ~$0.0021/session, ~$2.10/month total infrastructure cost. Payback period on BrainAI subscription is under 1 day given $1,000/month ROI.",
+      "confidence": 0.9,
+      "significance": 0.88,
+      "source": "inferred",
+      "created_at": "2025-10-15T08:00:00Z",
+      "valid_at": "2025-10-15T08:00:00Z",
+      "invalid_at": null,
+      "expired_at": null,
+      "is_active": true,
+      "canonical_entity": "ROI time savings",
+      "entity_variants": ["session cost", "AI infrastructure cost", "BrainAI payback period"],
+      "metadata": {
+        "entity": "ROI time savings",
+        "fact_type": "cost_metric",
+        "relations": ["$0.0021/session", "$2.10/month cost", "under 1 day payback"]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from_content": "James is Engagement Manager (acting) at M",
+      "to_content": "James is a Senior Associate at Meridian C",
+      "edge_type": "evolved_from",
+      "weight": 1.0
+    },
+    {
+      "from_content": "James is Engagement Manager at Meridian C",
+      "to_content": "James is Engagement Manager (acting) at M",
+      "edge_type": "evolved_from",
+      "weight": 1.0
+    },
+    {
+      "from_content": "Tom Chen is the analyst on James's team (",
+      "to_content": "Sarah Park was an analyst on James's team",
+      "edge_type": "evolved_from",
+      "weight": 0.9
+    },
+    {
+      "from_content": "Hartwell Finance — closed won reference cl",
+      "to_content": "Hartwell Finance is James's active engagem",
+      "edge_type": "evolved_from",
+      "weight": 0.95
+    },
+    {
+      "from_content": "James defaults to delegating analytical t",
+      "to_content": "Tom Chen is the analyst on James's team (",
+      "edge_type": "instance_of",
+      "weight": 0.85
+    },
+    {
+      "from_content": "Meridian won the Apex Logistics pitch on ",
+      "to_content": "James is Engagement Manager (acting) at M",
+      "edge_type": "caused_by",
+      "weight": 1.0
+    },
+    {
+      "from_content": "James formally promoted to Engagement Man",
+      "to_content": "James is Engagement Manager at Meridian C",
+      "edge_type": "caused_by",
+      "weight": 1.0
+    },
+    {
+      "from_content": "Meridian won the Apex Logistics pitch on ",
+      "to_content": "Apex Logistics is James's active engageme",
+      "edge_type": "caused_by",
+      "weight": 1.0
+    },
+    {
+      "from_content": "James handed off NovaTech engagement to R",
+      "to_content": "James owns the NovaTech engagement (digit",
+      "edge_type": "caused_by",
+      "weight": 1.0
+    },
+    {
+      "from_content": "Sarah Park left Meridian on December 2, 2",
+      "to_content": "Sarah Park was an analyst on James's team",
+      "edge_type": "caused_by",
+      "weight": 0.95
+    },
+    {
+      "from_content": "Hartwell Finance deal closed — won. Final",
+      "to_content": "Hartwell Finance is James's active engagem",
+      "edge_type": "caused_by",
+      "weight": 1.0
+    },
+    {
+      "from_content": "Do NOT reference NovaTech as James's curr",
+      "to_content": "James owns the NovaTech engagement (digit",
+      "edge_type": "guards_against",
+      "weight": 0.95
+    },
+    {
+      "from_content": "Do NOT reference Sarah Park as active ana",
+      "to_content": "Sarah Park was an analyst on James's team",
+      "edge_type": "guards_against",
+      "weight": 0.95
+    },
+    {
+      "from_content": "Do NOT use paragraph-form responses for J",
+      "to_content": "AI incorrectly used paragraph format for ",
+      "edge_type": "guards_against",
+      "weight": 0.98
+    },
+    {
+      "from_content": "Do NOT suggest scheduling meetings betwee",
+      "to_content": "James's primary AI usage windows: 07:00–0",
+      "edge_type": "reinforces",
+      "weight": 0.9
+    },
+    {
+      "from_content": "When James asks for a summary, default to",
+      "to_content": "James's standard executive summary format",
+      "edge_type": "reinforces",
+      "weight": 0.95
+    },
+    {
+      "from_content": "When James asks for a deck structure, def",
+      "to_content": "James asked AI for a MECE breakdown of Ap",
+      "edge_type": "reinforces",
+      "weight": 0.88
+    },
+    {
+      "from_content": "When returning after a multi-day absence,",
+      "to_content": "James returned from vacation January 31, ",
+      "edge_type": "caused_by",
+      "weight": 0.9
+    },
+    {
+      "from_content": "James estimates saving 45–60 minutes per ",
+      "to_content": "James's billable rate at Meridian is appr",
+      "edge_type": "related_to",
+      "weight": 0.92
+    },
+    {
+      "from_content": "James's AI session cost is ~$0.0021/sessi",
+      "to_content": "James's billable rate at Meridian is appr",
+      "edge_type": "related_to",
+      "weight": 0.88
+    },
+    {
+      "from_content": "Q2 review deck for Ardent Insurance due M",
+      "to_content": "Ardent Insurance is James's active engage",
+      "edge_type": "related_to",
+      "weight": 0.9
+    },
+    {
+      "from_content": "Partner check-in meeting with Claire Dupo",
+      "to_content": "James's reporting line: he reports to Man",
+      "edge_type": "instance_of",
+      "weight": 0.85
+    },
+    {
+      "from_content": "Apex Logistics renewal proposal due Q3 20",
+      "to_content": "Apex Logistics is James's active engageme",
+      "edge_type": "related_to",
+      "weight": 0.9
+    },
+    {
+      "from_content": "James responds poorly to AI uncertainty —",
+      "to_content": "James's standard executive summary format",
+      "edge_type": "reinforces",
+      "weight": 0.75
+    }
+  ]
+}
