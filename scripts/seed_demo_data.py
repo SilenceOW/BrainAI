@@ -30,11 +30,15 @@ ZERO_EMBEDDING: list[float] = [0.0] * 1536
 # Pre-serialized string form for pgvector (asyncpg requires $x::vector with string input)
 ZERO_EMBEDDING_STR: str = "[" + ",".join(["0.0"] * 1536) + "]"
 
-# Tenant IDs for demo archetypes
+# All 3 demo archetype users share a single tenant so the Control Panel's
+# BRAINAI_API_TOKEN (bound to demo-control-panel) can query all of them.
+# The per-archetype org concepts (alles-edtech, meridian-cg, aura-labs) are
+# represented via user_id only; the org-switcher UI in the panel reads the
+# user_id, not the tenant.
 TENANT_MAP: dict[str, str] = {
-    "masha-volkova": "alles-edtech",
-    "james-whitfield": "meridian-cg",
-    "ellie-martinez": "aura-labs",
+    "masha-volkova": "demo-control-panel",
+    "james-whitfield": "demo-control-panel",
+    "ellie-martinez": "demo-control-panel",
 }
 
 
