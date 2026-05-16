@@ -1,4 +1,10 @@
-"""GET /v1/cost-events — aggregated cost breakdown for Usage screen."""
+"""GET /v1/cost-events — aggregated cost breakdown for Usage screen.
+
+SECURITY: filters exclusively by tenant.id from auth context.
+Does NOT accept org_slug or tenant_id from query parameters —
+doing so would be a cross-tenant leak (any bearer token could read
+any tenant's cost data by passing their org_slug).
+"""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -32,11 +38,15 @@ class CostEventsResponse(BaseModel):
 
 @router.get("/cost-events", response_model=CostEventsResponse)
 async def get_cost_events(
-    org_slug: str = Query(..., min_length=1),
     days: int = Query(30, ge=1, le=365),
     tenant: Tenant = Depends(auth_required),
     pg: PostgresAdapter = Depends(get_postgres),
 ) -> CostEventsResponse:
+    """List cost events for the authenticated tenant only.
+
+    SECURITY: filters by tenant.id from auth context. Does NOT accept
+    org_slug or tenant_id from query (would be a cross-tenant leak).
+    """
     until = datetime.now(timezone.utc)
     since = until - timedelta(days=days)
 
@@ -47,7 +57,7 @@ async def get_cost_events(
         WHERE org_slug = $1 AND occurred_at >= $2
         ORDER BY occurred_at DESC
         """,
-        org_slug,
+        tenant.id,
         since,
     )
     events = [dict(r) for r in rows]
@@ -62,7 +72,7 @@ async def get_cost_events(
         ]
 
     return CostEventsResponse(
-        org_slug=org_slug,
+        org_slug=tenant.id,
         range={"from": since.isoformat(), "to": until.isoformat()},
         total_usd=agg["total_usd"],
         breakdown_by_stage=to_out(agg["by_stage"]),
