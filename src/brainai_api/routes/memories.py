@@ -57,7 +57,7 @@ async def forget(
     forgotten: list[str] = []
     if req.memory_id:
         rows = await pg.fetch(
-            "UPDATE memories SET is_active=FALSE "
+            "UPDATE memories SET is_active=FALSE, invalid_at=NOW() "
             "WHERE id=$1 AND tenant_id=$2 AND user_id=$3 AND is_active "
             "RETURNING id",
             UUID(req.memory_id), tenant.id, req.user_id,
@@ -65,16 +65,47 @@ async def forget(
         for r in rows:
             forgotten.append(str(r["id"]))
     elif req.query:
-        # Phase 2: simple substring search; Phase 3+ uses retriever
+        # Phase 2: retrieve by embedding similarity; ILIKE removed (bitemporal RETRACT).
+        # For now: exact-match only (no ILIKE) — retriever integration is Phase 3+.
         rows = await pg.fetch(
             "SELECT id FROM memories WHERE tenant_id=$1 AND user_id=$2 "
-            "AND is_active AND content ILIKE $3 LIMIT 3",
-            tenant.id, req.user_id, f"%{req.query}%",
+            "AND is_active AND content = $3 LIMIT 3",
+            tenant.id, req.user_id, req.query,
         )
         for r in rows:
-            await pg.execute("UPDATE memories SET is_active=FALSE WHERE id=$1", r["id"])
+            await pg.execute(
+                "UPDATE memories SET is_active=FALSE, invalid_at=NOW() WHERE id=$1",
+                r["id"],
+            )
             forgotten.append(str(r["id"]))
     return ForgetResponse(forgotten=forgotten)
+
+
+@router.post("/memories/{memory_id}/forget")
+async def forget_memory(
+    memory_id: UUID,
+    tenant: Tenant = Depends(auth_required),
+    pg: PostgresAdapter = Depends(get_postgres),
+):
+    """Soft-delete via bitemporal RETRACT (invalid_at + is_active=false).
+
+    Scoped to authenticated tenant. Replaces ILIKE substring delete.
+    """
+    row = await pg.fetchrow(
+        """
+        UPDATE memories
+        SET invalid_at = NOW(),
+            is_active = FALSE
+        WHERE id = $1
+          AND tenant_id = $2
+          AND invalid_at IS NULL
+        RETURNING id, memory_type, content
+        """,
+        memory_id, tenant.id,
+    )
+    if not row:
+        raise HTTPException(404, "memory not found or already retracted")
+    return {"id": str(memory_id), "status": "retracted"}
 
 
 # ─────────────── Phase 2.5: bulk-import ───────────────

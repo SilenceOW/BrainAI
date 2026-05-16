@@ -1,55 +1,45 @@
-"""list_memories tool — admin/debug dump of all user's facts."""
+"""MCP tool: list_memories — GET /v1/memories?user_id=..."""
 
-from brainai_mcp.config import CONFIG
-from brainai_mcp.db import DB_INSTANCE
-from brainai_mcp.logging_setup import LOGGER
+from __future__ import annotations
+
+from brainai_mcp.api_client import BrainAIClient
 
 
-ALLOWED_TYPES = {"identity", "preference", "project", "goal", "decision"}
-MAX_LIMIT = 200
+async def list_memories(
+    user_id: str,
+    memory_type: str | None = None,
+    limit: int = 100,
+    # Legacy field alias for server.py compat
+    type: str | None = None,
+) -> dict:
+    """List memories from BrainAI REST API."""
+    effective_type = type if type is not None else memory_type
+    params: dict = {"user_id": user_id, "limit": limit}
+    if effective_type:
+        params["type"] = effective_type
+    async with BrainAIClient() as client:
+        return await client.get("/v1/memories", params=params)
 
 
 async def run_list_memories(type: str | None, limit: int) -> str:
-    from brainai_mcp.server import SESSION_ID
+    """Adapter called by server.py — maps legacy sig to REST call."""
+    from brainai_mcp.config import load_config
+    config = load_config()
+    result = await list_memories(user_id=config.user_id, type=type, limit=limit)
+    memories = result.get("memories", [])
 
-    if type is not None and type not in ALLOWED_TYPES:
-        return f"Error: type must be one of {sorted(ALLOWED_TYPES)} or omitted"
-    if limit < 1 or limit > MAX_LIMIT:
-        return f"Error: limit must be in [1, {MAX_LIMIT}], got {limit}"
-
-    try:
-        rows = await DB_INSTANCE.list_facts(
-            user_id=CONFIG.user_id,
-            type_filter=type,
-            limit=limit,
-        )
-    except Exception as e:
-        LOGGER.log(
-            tool="list_memories",
-            session_id=SESSION_ID,
-            level="error",
-            error=f"{e.__class__.__name__}: {e}",
-        )
-        return "Failed to list: storage error"
-
-    LOGGER.log(
-        tool="list_memories",
-        session_id=SESSION_ID,
-        user_id=CONFIG.user_id,
-        type_filter=type,
-        limit=limit,
-        returned_count=len(rows),
-    )
-
-    if not rows:
+    if not memories:
         return "No memories stored yet."
 
     filter_note = f" (type={type})" if type else ""
-    lines = [f"{len(rows)} memories{filter_note}, newest first:\n"]
-    for i, row in enumerate(rows, 1):
-        date = row["created_at"].strftime("%Y-%m-%d %H:%M")
+    lines = [f"{len(memories)} memories{filter_note}, newest first:\n"]
+    for i, mem in enumerate(memories, 1):
+        content = mem.get("content", "")
+        mem_type = mem.get("type", "?")
+        confidence = mem.get("confidence", 0.0)
+        created_at = mem.get("created_at", "")
         lines.append(
-            f"{i}. [{row['type']}, {date}, conf={row['confidence']:.2f}]\n"
-            f'   "{row["content"]}"\n'
+            f"{i}. [{mem_type}, {created_at}, conf={confidence:.2f}]\n"
+            f'   "{content}"\n'
         )
     return "\n".join(lines)

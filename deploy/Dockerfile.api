@@ -46,4 +46,6 @@ CMD ["uvicorn", "brainai_api.app:app", \
      "--host", "0.0.0.0", \
      "--port", "8080", \
      "--workers", "2", \
-     "--loop", "uvloop"]
+     "--loop", "uvloop", \
+     "--proxy-headers", \
+     "--forwarded-allow-ips", "*"]

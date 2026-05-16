@@ -18,6 +18,34 @@
 Output: markdown-стилизованный отчёт с цитатами из памяти на каждом этапе.
 """
 
+# ── DEV-ONLY GATE ──────────────────────────────────────────────────────────────
+# WARNING: This script calls ExtractorService / ConsolidatorService / RetrieverService
+# directly, bypassing the REST API. This violates the production contract — see
+# docs/superpowers/specs/2026-05-16-brainai-v04-architecture-overhaul.md §13 and
+# the user's feedback_business_tests_api_only.md memory.
+#
+# For valid pilot runs, use scripts/sim_edtech_pilot_e2e.py instead.
+#
+# This file is retained for fast iteration on extractor internals during development.
+# DO NOT use for benchmarks, demo, or correctness claims.
+
+import sys
+import warnings
+
+warnings.warn(
+    "sim_edtech_pilot.py bypasses REST — use sim_edtech_pilot_e2e.py for real runs",
+    DeprecationWarning,
+    stacklevel=2,
+)
+
+if "--dev-only" not in sys.argv:
+    print(
+        "ERROR: pass --dev-only flag to acknowledge this is not a production path",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+# ── END DEV-ONLY GATE ──────────────────────────────────────────────────────────
+
 import asyncio
 import os
 from datetime import datetime, timedelta

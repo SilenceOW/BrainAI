@@ -4,7 +4,7 @@ No God-class orchestrator."""
 import os
 from functools import lru_cache
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 
 from brainai_core.adapters.openrouter import OpenRouterAdapter
 from brainai_core.adapters.postgres import PostgresAdapter
@@ -30,6 +30,7 @@ from brainai_core.services.privacy_aggregator import PrivacyAggregator
 from brainai_core.services.rerank import DeepSeekReranker
 from brainai_core.services.retriever import RetrieverService
 from brainai_api.auth import resolve_tenant
+from brainai_api.middleware.rate_limit import check_rate_limit
 
 
 # Module-global singletons (initialized in app lifespan)
@@ -183,6 +184,7 @@ def get_consolidator(
 
 
 async def auth_required(
+    request: Request,
     authorization: str = Header(None),
     pg: PostgresAdapter = Depends(get_postgres),
 ) -> Tenant:
@@ -192,4 +194,11 @@ async def auth_required(
     t = await resolve_tenant(pg, api_key)
     if not t:
         raise HTTPException(status_code=401, detail="Invalid api_key")
+    # Expose resolved tenant on request.state so audit middleware can read it
+    # after the handler completes (middleware runs in finally block post-response).
+    request.state.tenant = t
+    # v0.4 Phase A Task 4: per-tenant rate limit check. Runs here (inside
+    # auth_required) so tenant.rate_limit_rpm is available. Raises 429 with
+    # Retry-After header if the tenant exceeds their rpm quota.
+    check_rate_limit(t)
     return t
