@@ -76,6 +76,7 @@ async def seed_two_tenants():
     finally:
         for t in (tenant_a, tenant_b):
             await pg.execute("DELETE FROM cost_events WHERE org_slug=$1", t.org_slug)
+            await pg.execute("DELETE FROM audit_log WHERE tenant_id=$1", t.id)
             await pg.execute("DELETE FROM tenants WHERE id=$1", t.id)
         await pg.close()
 

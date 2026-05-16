@@ -86,6 +86,7 @@ async def seed_brain_status():
             await pg.execute(
                 "DELETE FROM consolidation_runs WHERE tenant_id=$1", t.id
             )
+            await pg.execute("DELETE FROM audit_log WHERE tenant_id=$1", t.id)
             await pg.execute("DELETE FROM tenants WHERE id=$1", t.id)
         await pg.close()
 

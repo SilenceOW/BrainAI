@@ -4,7 +4,7 @@ No God-class orchestrator."""
 import os
 from functools import lru_cache
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 
 from brainai_core.adapters.openrouter import OpenRouterAdapter
 from brainai_core.adapters.postgres import PostgresAdapter
@@ -183,6 +183,7 @@ def get_consolidator(
 
 
 async def auth_required(
+    request: Request,
     authorization: str = Header(None),
     pg: PostgresAdapter = Depends(get_postgres),
 ) -> Tenant:
@@ -192,4 +193,7 @@ async def auth_required(
     t = await resolve_tenant(pg, api_key)
     if not t:
         raise HTTPException(status_code=401, detail="Invalid api_key")
+    # Expose resolved tenant on request.state so audit middleware can read it
+    # after the handler completes (middleware runs in finally block post-response).
+    request.state.tenant = t
     return t
