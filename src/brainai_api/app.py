@@ -14,6 +14,7 @@ from brainai_core.adapters.redis_adapter import RedisJobQueue
 from brainai_core.services.privacy_aggregator import PrivacyAggregator
 from brainai_api.deps import set_globals, get_postgres
 from brainai_api.middleware.audit import AuditLogMiddleware
+from brainai_api.middleware.rate_limit import limiter
 from brainai_api.routes import (
     brain_status, consolidate, cost_events, health, jobs, memories, messages, recall, timeline,
 )
@@ -54,6 +55,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="BrainAI v0.2 API", lifespan=lifespan)
+
+# Attach slowapi limiter to app.state (required by slowapi internals when using
+# the @limiter.limit decorator on routes in the future).
+app.state.limiter = limiter
 
 
 @app.middleware("http")

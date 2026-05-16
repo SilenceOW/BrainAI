@@ -30,6 +30,7 @@ from brainai_core.services.privacy_aggregator import PrivacyAggregator
 from brainai_core.services.rerank import DeepSeekReranker
 from brainai_core.services.retriever import RetrieverService
 from brainai_api.auth import resolve_tenant
+from brainai_api.middleware.rate_limit import check_rate_limit
 
 
 # Module-global singletons (initialized in app lifespan)
@@ -196,4 +197,8 @@ async def auth_required(
     # Expose resolved tenant on request.state so audit middleware can read it
     # after the handler completes (middleware runs in finally block post-response).
     request.state.tenant = t
+    # v0.4 Phase A Task 4: per-tenant rate limit check. Runs here (inside
+    # auth_required) so tenant.rate_limit_rpm is available. Raises 429 with
+    # Retry-After header if the tenant exceeds their rpm quota.
+    check_rate_limit(t)
     return t
