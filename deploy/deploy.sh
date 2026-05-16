@@ -47,6 +47,7 @@ MIGRATION_FILES=(
   "${CODE_DIR}/db/migrate_v02_phase25_client_id.sql"
   "${CODE_DIR}/db/migrate_v02_phase3_consolidator.sql"
   "${CODE_DIR}/db/migrate_v03_cost_events.sql"
+  "${CODE_DIR}/db/migrate_v04_audit.sql"
 )
 
 for f in "${MIGRATION_FILES[@]}"; do

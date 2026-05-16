@@ -15,6 +15,8 @@ services:
       - ./db/migrate_v02_add_tenancy.sql:/docker-entrypoint-initdb.d/04_migrate_v02_add_tenancy.sql:ro
       - ./db/migrate_v02_phase25_client_id.sql:/docker-entrypoint-initdb.d/05_migrate_v02_phase25_client_id.sql:ro
       - ./db/migrate_v02_phase3_consolidator.sql:/docker-entrypoint-initdb.d/06_migrate_v02_phase3_consolidator.sql:ro
+      - ./db/migrate_v03_cost_events.sql:/docker-entrypoint-initdb.d/07_migrate_v03_cost_events.sql:ro
+      - ./db/migrate_v04_audit.sql:/docker-entrypoint-initdb.d/08_migrate_v04_audit.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brainai -d brainai"]
       interval: 2s
