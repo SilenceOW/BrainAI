@@ -42,6 +42,37 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             return self._pg_or_getter()
         return self._pg_or_getter
 
+    async def _write_audit_safe(
+        self,
+        request: Request,
+        *,
+        status_code: int,
+        latency_ms: int,
+        request_id: str,
+        client_ip: str | None,
+        user_agent: str,
+        error_text: str | None,
+    ) -> None:
+        """Insert an audit row; swallows all exceptions so caller is never broken."""
+        tenant = getattr(request.state, "tenant", None)
+        user_id = getattr(request.state, "user_id", None)
+        tenant_id = tenant.id if tenant is not None else None
+
+        try:
+            await self._pg().execute(
+                """
+                INSERT INTO audit_log
+                    (tenant_id, user_id, method, path, status_code,
+                     latency_ms, request_id, client_ip, user_agent, error)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                """,
+                tenant_id, user_id, request.method, request.url.path,
+                status_code, latency_ms, request_id, client_ip,
+                user_agent, error_text,
+            )
+        except Exception as audit_err:
+            log.exception("audit log write failed: %s", audit_err)
+
     async def dispatch(
         self,
         request: Request,
@@ -53,34 +84,32 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         user_agent = (request.headers.get("user-agent") or "")[:512]
 
         start = time.perf_counter()
-        error_text: str | None = None
-        response: Response | None = None
         try:
-            response = await call_next(request)
+            response: Response = await call_next(request)
             status_code = response.status_code
         except Exception as exc:
-            status_code = 500
-            error_text = f"{type(exc).__name__}: {exc}"[:512]
-            raise
-        finally:
             latency_ms = int((time.perf_counter() - start) * 1000)
-            tenant = getattr(request.state, "tenant", None)
-            user_id = getattr(request.state, "user_id", None)
-            tenant_id = tenant.id if tenant is not None else None
+            await self._write_audit_safe(
+                request,
+                status_code=500,
+                latency_ms=latency_ms,
+                request_id=request_id,
+                client_ip=client_ip,
+                user_agent=user_agent,
+                error_text=f"{type(exc).__name__}: {exc}"[:512],
+            )
+            raise
 
-            try:
-                await self._pg().execute(
-                    """
-                    INSERT INTO audit_log
-                        (tenant_id, user_id, method, path, status_code,
-                         latency_ms, request_id, client_ip, user_agent, error)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-                    """,
-                    tenant_id, user_id, request.method, request.url.path,
-                    status_code, latency_ms, request_id, client_ip,
-                    user_agent, error_text,
-                )
-            except Exception as audit_err:
-                log.exception("audit log write failed: %s", audit_err)
-
+        latency_ms = int((time.perf_counter() - start) * 1000)
+        await self._write_audit_safe(
+            request,
+            status_code=status_code,
+            latency_ms=latency_ms,
+            request_id=request_id,
+            client_ip=client_ip,
+            user_agent=user_agent,
+            error_text=None,
+        )
+        # Propagate request_id to client for log correlation
+        response.headers["x-request-id"] = request_id
         return response

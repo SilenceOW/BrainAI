@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    tenant_id TEXT REFERENCES tenants(id),
+    tenant_id TEXT REFERENCES tenants(id) ON DELETE SET NULL,
     user_id TEXT,
     method TEXT NOT NULL,
     path TEXT NOT NULL,

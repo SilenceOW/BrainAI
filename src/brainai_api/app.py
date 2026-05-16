@@ -55,11 +55,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="BrainAI v0.2 API", lifespan=lifespan)
 
-# v0.4 Phase A — per-request audit logging. Uses lazy `get_postgres()` accessor
-# so the middleware can be registered at app-creation time; the actual pool is
-# connected during lifespan startup before any requests arrive.
-app.add_middleware(AuditLogMiddleware, pg=get_postgres)
-
 
 @app.middleware("http")
 async def limit_body_size(request: Request, call_next):
@@ -72,6 +67,14 @@ async def limit_body_size(request: Request, call_next):
             status_code=413,
         )
     return await call_next(request)
+
+
+# v0.4 Phase A — per-request audit logging. Registered LAST so it becomes the
+# OUTERMOST middleware and captures ALL responses, including 413 from
+# limit_body_size above. (Starlette wraps middlewares in reverse registration
+# order: last registered = outermost = first to see the request / last to see
+# the response.)
+app.add_middleware(AuditLogMiddleware, pg=get_postgres)
 
 
 app.include_router(messages.router, prefix="/v1")

@@ -17,6 +17,7 @@ services:
       - ./db/migrate_v02_phase3_consolidator.sql:/docker-entrypoint-initdb.d/06_migrate_v02_phase3_consolidator.sql:ro
       - ./db/migrate_v03_cost_events.sql:/docker-entrypoint-initdb.d/07_migrate_v03_cost_events.sql:ro
       - ./db/migrate_v04_audit.sql:/docker-entrypoint-initdb.d/08_migrate_v04_audit.sql:ro
+      - ./db/migrate_v04_audit_fk_ondelete.sql:/docker-entrypoint-initdb.d/09_migrate_v04_audit_fk_ondelete.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brainai -d brainai"]
       interval: 2s
@@ -69,7 +70,7 @@ services:
         RUN uv sync --frozen --no-dev
         COPY src ./src
         ENV PYTHONPATH=/app/src
-        CMD ["uv", "run", "uvicorn", "brainai_api.app:app", "--host", "0.0.0.0", "--port", "8080"]
+        CMD ["uv", "run", "uvicorn", "brainai_api.app:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers", "--forwarded-allow-ips", "*"]
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgres://brainai:brainai@postgres:5432/brainai}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}

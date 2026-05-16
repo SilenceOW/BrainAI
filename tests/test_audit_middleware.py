@@ -79,23 +79,70 @@ async def test_audit_logs_authenticated_request(seed_audit_tenant):
 
 @pytest.mark.asyncio
 async def test_audit_logs_unauthenticated_request():
-    """Unauth'd requests still get audit rows — with NULL tenant_id."""
+    """Unauth'd requests still get audit rows — with NULL tenant_id.
+
+    Filters by a unique request_id so the assertion is deterministic
+    across parallel runs and prior test debris.
+    """
+    test_request_id = f"audit-test-unauth-{uuid4().hex}"
     async with LifespanManager(app):
         async with AsyncClient(transport=ASGITransport(app=app),
                                 base_url="http://test") as ac:
-            response = await ac.get("/v1/cost-events")
+            response = await ac.get(
+                "/v1/cost-events",
+                headers={"x-request-id": test_request_id},
+            )
     assert response.status_code == 401
 
     pg = PostgresAdapter(DATABASE_URL)
     await pg.connect()
     try:
         row = await pg.fetchrow(
-            """SELECT status_code, tenant_id FROM audit_log
-               WHERE path = '/v1/cost-events' AND status_code = 401
-               ORDER BY occurred_at DESC LIMIT 1"""
+            """SELECT status_code, tenant_id, request_id FROM audit_log
+               WHERE request_id = $1 ORDER BY occurred_at DESC LIMIT 1""",
+            test_request_id,
         )
+        # cleanup the test row
+        await pg.execute("DELETE FROM audit_log WHERE request_id = $1", test_request_id)
     finally:
         await pg.close()
     assert row is not None
     assert row["status_code"] == 401
     assert row["tenant_id"] is None
+    assert row["request_id"] == test_request_id
+
+
+@pytest.mark.asyncio
+async def test_audit_insert_failure_does_not_break_request(
+    seed_audit_tenant, monkeypatch,
+):
+    """Even if audit_log INSERT fails, the request must complete normally.
+
+    Verifies the middleware contract: "Failures inside the middleware NEVER
+    fail the request." Patches PostgresAdapter.execute to raise only on SQL
+    referencing audit_log — handler queries pass through unaffected.
+    """
+    from brainai_core.adapters import postgres as pg_module
+
+    real_execute = pg_module.PostgresAdapter.execute
+
+    async def selectively_failing_execute(self, sql, *args):
+        if "audit_log" in sql:
+            raise RuntimeError("simulated audit failure")
+        return await real_execute(self, sql, *args)
+
+    monkeypatch.setattr(
+        pg_module.PostgresAdapter, "execute", selectively_failing_execute,
+    )
+
+    tenant = seed_audit_tenant
+    async with LifespanManager(app):
+        async with AsyncClient(transport=ASGITransport(app=app),
+                                base_url="http://test") as ac:
+            response = await ac.get(
+                "/v1/cost-events",
+                headers={"Authorization": f"Bearer {tenant.api_key}"},
+            )
+
+    # Despite audit INSERT failure, request returns normally
+    assert response.status_code == 200, response.text
