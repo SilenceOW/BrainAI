@@ -11,7 +11,7 @@ removed as part of v0.4 security hardening (Phase A, Task 2).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Annotated, Any
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
@@ -24,9 +24,9 @@ router = APIRouter(prefix="/v1/brain", tags=["brain"])
 
 @router.get("/status")
 async def get_brain_status(
-    tenant: Annotated[Tenant, Depends(auth_required)],
+    tenant: Tenant = Depends(auth_required),
     pg: PostgresAdapter = Depends(get_postgres),
-    limit: int = Query(10, le=50),
+    limit: int = Query(10, ge=1, le=50),
 ) -> dict[str, Any]:
     """Return real status snapshot for the authenticated tenant.
 

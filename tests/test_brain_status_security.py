@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -167,3 +166,17 @@ async def test_brain_status_does_not_leak_cross_tenant(seed_brain_status):
     assert tenant_b_run_id not in response.text, (
         f"Cross-tenant leak in raw response: {tenant_b_run_id}"
     )
+
+
+@pytest.mark.asyncio
+async def test_brain_status_rejects_negative_limit(seed_brain_status):
+    """Negative limit must be rejected at validation (422), not reach Postgres."""
+    tenant_a, _ = seed_brain_status
+    async with LifespanManager(app):
+        async with AsyncClient(transport=ASGITransport(app=app),
+                               base_url="http://test") as ac:
+            response = await ac.get(
+                "/v1/brain/status?limit=-1",
+                headers={"Authorization": f"Bearer {tenant_a.api_key}"},
+            )
+    assert response.status_code == 422, response.text
