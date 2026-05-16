@@ -1,78 +1,46 @@
-"""recall tool — search user's L4 memory for facts similar to query."""
+"""MCP tool: recall — POSTs to /v1/recall."""
 
-from brainai_mcp.config import CONFIG
-from brainai_mcp.db import DB_INSTANCE
-from brainai_mcp.embeddings import EMBEDDINGS
-from brainai_mcp.logging_setup import LOGGER
+from __future__ import annotations
+
+from brainai_mcp.api_client import BrainAIClient
 
 
-ALLOWED_TYPES = {"identity", "preference", "project", "goal", "decision"}
-MAX_K = 20
+async def recall(
+    user_id: str,
+    query: str,
+    top_k: int = 5,
+    # Legacy fields preserved for MCP interface backward compat
+    type: str | None = None,
+    k: int | None = None,
+) -> dict:
+    """Retrieve memories from BrainAI REST API via semantic search."""
+    effective_top_k = k if k is not None else top_k
+    body: dict = {"user_id": user_id, "query": query, "top_k": effective_top_k}
+    if type is not None:
+        body["type"] = type
+    async with BrainAIClient() as client:
+        return await client.post("/v1/recall", json=body)
 
 
 async def run_recall(query: str, type: str | None, k: int) -> str:
-    from brainai_mcp.server import SESSION_ID
+    """Adapter called by server.py — maps legacy sig to REST call."""
+    from brainai_mcp.config import load_config
+    config = load_config()
+    result = await recall(user_id=config.user_id, query=query, type=type, k=k)
+    memories = result.get("memories", [])
+    guardrails = result.get("guardrails", {})
+    system_block = guardrails.get("system_block", "") if guardrails else ""
 
-    if type is not None and type not in ALLOWED_TYPES:
-        return f"Error: type must be one of {sorted(ALLOWED_TYPES)} or omitted"
-    if k < 1 or k > MAX_K:
-        return f"Error: k must be in [1, {MAX_K}], got {k}"
-    if not query.strip():
-        return "Error: query must not be empty"
+    if system_block:
+        return system_block
 
-    try:
-        query_vec = await EMBEDDINGS.embed(query)
-    except Exception as e:
-        LOGGER.log(
-            tool="recall",
-            session_id=SESSION_ID,
-            level="error",
-            stage="embedding",
-            error=f"{e.__class__.__name__}: {e}",
-        )
-        return "Failed to recall: embedding service unavailable. Please try again."
-
-    try:
-        rows = await DB_INSTANCE.recall_facts(
-            user_id=CONFIG.user_id,
-            query_vec=query_vec,
-            k=k,
-            type_filter=type,
-        )
-    except Exception as e:
-        LOGGER.log(
-            tool="recall",
-            session_id=SESSION_ID,
-            level="error",
-            stage="db_query",
-            error=f"{e.__class__.__name__}: {e}",
-        )
-        return "Failed to recall: storage error"
-
-    # Filter by similarity threshold
-    filtered = [r for r in rows if r["similarity"] >= CONFIG.similarity_threshold]
-
-    LOGGER.log(
-        tool="recall",
-        session_id=SESSION_ID,
-        user_id=CONFIG.user_id,
-        query_len=len(query),
-        type_filter=type,
-        k=k,
-        raw_count=len(rows),
-        filtered_count=len(filtered),
-        top1_similarity=filtered[0]["similarity"] if filtered else None,
-    )
-
-    if not filtered:
+    if not memories:
         return "No relevant memories found for this query."
 
-    lines = [f"Found {len(filtered)} relevant memories (similarity ≥ {CONFIG.similarity_threshold:.2f}):\n"]
-    for i, row in enumerate(filtered, 1):
-        date = row["created_at"].strftime("%Y-%m-%d")
-        lines.append(
-            f"{i}. [{row['type']}, {date}, conf={row['confidence']:.2f}]\n"
-            f'   "{row["content"]}"\n'
-            f"   → similarity {row['similarity']:.2f}\n"
-        )
+    lines = [f"Found {len(memories)} relevant memories:\n"]
+    for i, mem in enumerate(memories, 1):
+        content = mem.get("content", "")
+        mem_type = mem.get("type", "?")
+        confidence = mem.get("confidence", 0.0)
+        lines.append(f"{i}. [{mem_type}, conf={confidence:.2f}]\n   \"{content}\"\n")
     return "\n".join(lines)
